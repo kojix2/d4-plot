@@ -121,11 +121,6 @@ module D4Plot
     @regions = [] of Region
     @cursor = -1
 
-    def clear : Nil
-      @regions.clear
-      @cursor = -1
-    end
-
     def retain(chromosomes : Hash(String, UInt32)) : Nil
       valid = ->(region : Region) { chromosomes[region.chromosome]?.try { |size| region.end1 <= size } || false }
       @cursor = @regions.first(@cursor + 1).count { |region| valid.call(region) } - 1

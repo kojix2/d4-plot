@@ -7,17 +7,16 @@ module D4Plot
     OVERVIEW_WINDOW_TOP    = 36.0
     OVERVIEW_WINDOW_HEIGHT = 18.0
 
-    getter left : Float64, top : Float64, width : Float64, height : Float64, annotation_top : Float64
+    getter left : Float64, top : Float64, width : Float64, height : Float64
 
-    def initialize(area_width : Float64, area_height : Float64, annotation_height : Float64, top : Float64 = 92.0)
+    def initialize(area_width : Float64, area_height : Float64, top : Float64 = 92.0)
       @left = 82.0
       @top = top
       @width = Math.max(area_width - @left - 38.0, 1.0)
-      @height = Math.max(area_height - @top - 58.0 - annotation_height - (annotation_height > 0 ? 28.0 : 0.0), 1.0)
-      @annotation_top = @top + @height + 58.0
+      @height = Math.max(area_height - @top - 58.0, 1.0)
     end
 
-    def_equals_and_hash left, top, width, height, annotation_top
+    def_equals_and_hash left, top, width, height
 
     def fraction(x : Float64) : Float64
       ((x - @left) / @width).clamp(0.0, 1.0)
@@ -69,7 +68,7 @@ module D4Plot
     end
 
     def plot(index : Int32)
-      PlotGeometry.new(width, row_top(index) + row_height, 0.0, row_top(index) + 34.0)
+      PlotGeometry.new(width, row_top(index) + row_height, top: row_top(index) + 34.0)
     end
 
     def index_at(y : Float64) : Int32?

@@ -7,7 +7,7 @@ describe "Pan preview coordinates" do
     loaded = D4Plot::Region.new("chr1", 101_u32, 200_u32)
     preview = loaded.pan(0.25, 1000_u32)
     preview.to_s.should eq("chr1:126-225")
-    layout = D4Plot::PlotGeometry.new(1120.0, 600.0, 0.0)
+    layout = D4Plot::PlotGeometry.new(1120.0, 600.0)
     layout.x_for(125_i64, preview).should eq(layout.left)
     layout.x_for(200_i64, preview).should eq(layout.left + layout.width * 0.75)
     layout.x_for(100_i64, preview).should be < layout.left
@@ -34,7 +34,7 @@ describe "Pan preview coordinates" do
 
   it "uses the rendered overview viewport for hit testing" do
     region = D4Plot::Region.new("chr1", 101_u32, 200_u32)
-    layout = D4Plot::PlotGeometry.new(800.0, 500.0, 0.0)
+    layout = D4Plot::PlotGeometry.new(800.0, 500.0)
     x, width = layout.overview_viewport(region, 1000_u32)
     layout.overview_viewport_contains?(x + width / 2, 45.0, region, 1000_u32).should be_true
     layout.overview_viewport_contains?(x + width + 1, 45.0, region, 1000_u32).should be_false

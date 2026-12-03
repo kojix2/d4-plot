@@ -136,7 +136,6 @@ module D4Plot
     Log                    = D4Plot::Log.for("web")
     MAX_FEATURE_BINS       = 1_024
     MAX_CONTROL_BODY_BYTES = 4 * 1024
-    MAX_QUERY_VALUE_BYTES  = 512
 
     HTML        = {{ read_file?("#{__DIR__}/../../assets/igv_viewer.html") }}
     SCRIPT      = {{ read_file?("#{__DIR__}/../../assets/igv_viewer.js") }}

@@ -64,7 +64,7 @@ describe D4Plot::SampledView do
   it "renders a one-base region with a full-width bin" do
     region = D4Plot::Region.new("chr", 7_u32, 7_u32)
     view = D4Plot::SampledView.new(region, [{7_u32, 3.0}])
-    layout = D4Plot::PlotGeometry.new(800.0, 500.0, 0.0)
+    layout = D4Plot::PlotGeometry.new(800.0, 500.0)
     layout.x_for(6_i64, region).should eq(layout.left)
     layout.x_for(7_i64, region).should eq(layout.left + layout.width)
     view.bin_at(1.0).should eq(0)

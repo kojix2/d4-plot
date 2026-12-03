@@ -2,7 +2,7 @@ require "./spec_helper"
 require "../src/d4_plot/x_axis"
 
 private def x_ticks(start : UInt32, finish : UInt32, width = 900.0, scaled = false)
-  layout = D4Plot::PlotGeometry.new(width, 220.0, 0.0)
+  layout = D4Plot::PlotGeometry.new(width, 220.0)
   D4Plot::XAxis.ticks(D4Plot::Region.new("chr1", start, finish), layout, width, scaled)
 end
 

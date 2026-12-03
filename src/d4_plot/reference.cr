@@ -53,10 +53,6 @@ module D4Plot
       new(contigs.map { |name, length| Contig.new(name, length.to_i64) })
     end
 
-    def self.from_fai(path : String) : self
-      FaiIndex.read(path).dictionary
-    end
-
     # UCSC chrom.sizes is intentionally parsed separately from FAI: it has
     # only two fields and no byte-offset semantics.
     def self.from_chrom_sizes(path : String) : self
@@ -903,10 +899,6 @@ module D4Plot
     def track_name_for(reference_name : String) : String?
       @matches.find { |match| match.reference_name == reference_name }.try(&.track_name)
     end
-
-    def reference_name_for(track_name : String) : String?
-      @matches.find { |match| match.track_name == track_name }.try(&.reference_name)
-    end
   end
 
   # A validated reference plus only the resources the local server may expose.
@@ -919,7 +911,6 @@ module D4Plot
     getter aliases : ReferenceAliases
     getter resources : Array(ReferenceResource)
     getter preset_id : String?
-    getter source_path : String?
 
     @whole_genome_view : Bool
     @preset_browser : PresetRegistry::BrowserDefinition?
@@ -927,7 +918,7 @@ module D4Plot
     private def initialize(@kind : ReferenceKind, @id : String, @name : String,
                            @dictionary : ContigDictionary?, @aliases : ReferenceAliases,
                            @resources : Array(ReferenceResource), @preset_id : String? = nil,
-                           @source_path : String? = nil, @whole_genome_view : Bool = true,
+                           @whole_genome_view : Bool = true,
                            @preset_browser : PresetRegistry::BrowserDefinition? = nil)
     end
 
@@ -945,7 +936,7 @@ module D4Plot
         ReferenceResource.new("fasta", ReferenceResourceKind::Fasta, path: fasta, range_required: true),
         ReferenceResource.new("fai", ReferenceResourceKind::Fai, path: fai),
       ]
-      new(ReferenceKind::Fasta, reference_id, reference_name, index.dictionary, explicit_aliases, resources, source_path: fasta)
+      new(ReferenceKind::Fasta, reference_id, reference_name, index.dictionary, explicit_aliases, resources)
     end
 
     def self.from_igv_json(path : String, explicit_aliases : ReferenceAliases) : self
@@ -996,7 +987,7 @@ module D4Plot
       if chrom_sizes_path
         resources << ReferenceResource.new("chrom-sizes", ReferenceResourceKind::ChromSizes, path: chrom_sizes_path)
       end
-      new(ReferenceKind::IgvJson, id, name, index.dictionary, aliases, resources, source_path: json_path,
+      new(ReferenceKind::IgvJson, id, name, index.dictionary, aliases, resources,
         whole_genome_view: whole_genome_view)
     end
 

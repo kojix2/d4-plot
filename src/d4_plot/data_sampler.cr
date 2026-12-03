@@ -39,12 +39,6 @@ module D4Plot
     DISPLAY_SAMPLE_BASES        = 8_i64 * 1024 * 1024
     DISPLAY_WINDOWS_PER_BIN     = 8
 
-    # Older released d4.cr versions do not accept a cancellation callback.
-    # The capability check keeps this shard buildable with them, while a
-    # newer d4.cr automatically gains cancellation inside scan/index I/O.
-    # `sum_index_granularity` was introduced together with that API.
-    HAS_COOPERATIVE_D4_CANCELLATION = {{ D4::Track.has_method?(:sum_index_granularity) }}
-
     def self.downsample(d4 : D4::File | D4::Track, region : Region, npoints : Int32 = DEFAULT_POINT_COUNT, use_sum_index : Bool = true, cancelled : Proc(Bool)? = nil) : Array(PlotPoint)
       raise ArgumentError.new(D4Plot.t("errors.invalid_region")) unless region.valid?
       downsample(d4, region.chromosome, region.start0, region.end0_exclusive, npoints, use_sum_index, cancelled)
@@ -292,6 +286,8 @@ module D4Plot
       end
     end
 
+    # d4.cr added sum_index_granularity and cancellable sum/scan together.
+    # Use that method to detect support without dropping older releases.
     private def self.index_bin_size(track : D4::Track) : Int64
       {% if D4::Track.has_method?(:sum_index_granularity) %}
         granularity = track.sum_index_granularity
