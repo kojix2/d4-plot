@@ -2,7 +2,7 @@
 
 ## Open files
 
-**Open D4** replaces tracks and annotation; **Add D4** appends tracks. Both accept multiple files and load every track in each D4. An invalid file or cancelled load leaves the current view in place.
+**Open D4** adds every track from the selected files without replacing existing tracks or annotations. You can select multiple files at once. An invalid file or cancelled load leaves the current view in place.
 
 Tracks may contain different chromosomes. If a chromosome appears in several tracks, its length must match. D4 metadata cannot confirm the reference assembly; check it before comparing samples. Also check filtering and normalization: D4 Plot does not normalize tracks automatically.
 

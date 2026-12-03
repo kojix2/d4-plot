@@ -35,6 +35,10 @@ describe D4Plot::FileLoader do
     end
     loader = D4Plot::FileLoader.new
     begin
+      opened = await_files(loader, loader.submit([first, second]))
+      opened.error.should be_nil
+      opened.sources.map(&.path).should eq([File.realpath(first), File.realpath(second)])
+
       existing = D4Plot::TrackSource.load(first)
       id = loader.submit([first, second, first], existing)
       result = await_files(loader, id)

@@ -46,7 +46,6 @@ module D4Plot
     @gene_loader = PublicGeneLoader.new
     @file_loader : FileLoader
     @file_load_id : Int32?
-    @file_append = false
     @file_region : String?
     @file_done : Proc(Bool, Nil)?
     @file_progress : FileLoadProgress?
@@ -59,7 +58,6 @@ module D4Plot
     @chromosome_names = [] of String
     @canvas_width = 1056
     @row_height : Float64 = Preferences::TRACK_HEIGHTS[Preferences::DEFAULT_HEIGHT_INDEX]
-    @add = UIng::Button.new(D4Plot.t("app.add_d4"))
     @remove = UIng::Button.new(D4Plot.t("app.remove"))
     @up = UIng::Button.new(D4Plot.t("app.up"))
     @down = UIng::Button.new(D4Plot.t("app.down"))
@@ -234,8 +232,6 @@ module D4Plot
         # Keep a small gap below the native macOS toolbar.
         root.append(row, false)
       {% end %}
-      @track_panel.append(@add, false)
-      @add.tooltip = D4Plot.t("app.add_d4_tip")
       @track_panel.append(@track_list.native, true)
       order = row
       order.append(@up, true)
@@ -407,7 +403,6 @@ module D4Plot
       @tools.settings.on_clicked { open_settings }
       @go.on_clicked { go_to_entry }
       @chromosome_combo.on_selected { |index| select_chromosome(index) unless @updating }
-      @add.on_clicked { open_file_dialog(true) }
       @remove.on_clicked { remove_layer }
       @up.on_clicked { reorder_layer(-1) }
       @down.on_clicked { reorder_layer(1) }
@@ -502,21 +497,16 @@ module D4Plot
       resize_canvas
     end
 
-    private def open_file_dialog(append : Bool = false)
+    private def open_file_dialog
       if paths = @window.open_files
-        load_d4_files(paths, append: append)
+        load_d4_files(paths)
       end
     end
 
-    private def load_d4_file(path : String, region_text : String? = nil, append : Bool = false, on_done : Proc(Bool, Nil)? = nil) : Bool
-      load_d4_files([path], region_text, append, on_done)
-    end
-
-    private def load_d4_files(paths : Array(String), region_text : String? = nil, append : Bool = false, on_done : Proc(Bool, Nil)? = nil) : Bool
+    private def load_d4_files(paths : Array(String), region_text : String? = nil, on_done : Proc(Bool, Nil)? = nil) : Bool
       return false if paths.empty?
       cancel_loading
-      @file_load_id = @file_loader.submit(paths, append ? @layers.map(&.source) : [] of TrackSource)
-      @file_append = append
+      @file_load_id = @file_loader.submit(paths, @layers.map(&.source))
       @file_region = region_text
       @file_done = on_done
       @file_progress = nil
@@ -535,7 +525,7 @@ module D4Plot
       end
       return unless result = @file_loader.poll
       return unless result.id == id
-      append, region_text, done = @file_append, @file_region, @file_done
+      region_text, done = @file_region, @file_done
       @file_load_id = nil
       @file_done = nil
       @file_progress = nil
@@ -545,36 +535,13 @@ module D4Plot
         show_error(D4Plot.t("app.could_not_open"), Exception.new(error))
         return
       end
-      selected = append ? selected_layer : nil
-      existing = append ? @layers.to_h { |layer| {layer.source.key, layer} } : {} of Tuple(String, String) => TrackLayer
+      selected = selected_layer
+      existing = @layers.to_h { |layer| {layer.source.key, layer} }
       @layers = result.sources.map { |source| existing[source.key]? || TrackLayer.new(source) }
       apply_track_sort
-      restore_layer_state_after_load(append, selected)
+      @selected = selected.try { |layer| @layers.index(layer) } || @selected
       rebuild_layers(region_text)
       done.try(&.call(true))
-    end
-
-    private def restore_layer_state_after_load(append : Bool, selected : TrackLayer?)
-      if append
-        @selected = selected.try { |layer| @layers.index(layer) } || @selected
-      else
-        @history.clear
-        @completed_region = nil
-        @annotation = nil
-        @annotation_path = nil
-        @pending_annotation_path = nil
-        @annotation_row.hide
-        @public_genome = nil
-        @public_genes = nil
-        @public_loading = false
-        @gene_loader.cancel
-        @updating = true
-        @public_combo.selected = 0
-        @updating = false
-        update_public_label
-        @selected = 0
-        @area.scroll_to(0, 0, 1, 1)
-      end
     end
 
     private def rebuild_layers(region_text : String? = nil)
@@ -1169,7 +1136,6 @@ module D4Plot
     private def update_layer_controls
       busy = !@file_load_id.nil?
       set_enabled(@track_list.native, !busy)
-      set_enabled(@add, !busy)
       set_enabled(@remove, !@layers.empty? && !busy)
       set_enabled(@up, @selected > 0 && !busy)
       set_enabled(@down, @selected < @layers.size - 1 && !busy)
@@ -1409,7 +1375,7 @@ module D4Plot
     end
 
     private def open_conversion
-      window = @conversion_window ||= ConversionWindow.new(@conversion_worker, ->(path : String, done : Proc(Bool, Nil)) { load_d4_file(path, append: true, on_done: done) })
+      window = @conversion_window ||= ConversionWindow.new(@conversion_worker, ->(path : String, done : Proc(Bool, Nil)) { load_d4_files([path], on_done: done) })
       window.show
     end
 

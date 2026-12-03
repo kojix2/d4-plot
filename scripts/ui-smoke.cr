@@ -38,6 +38,7 @@ module UiSmoke
   class_getter writing = Flag.new
   class_getter background_progress = Flag.new
   class_property responsive_ticks = 0
+  class_property open_paths : Array(String)? = nil
 
   def self.tick
     D4Plot::UIRuntime.check_thread!
@@ -75,6 +76,12 @@ module UiSmoke
 
   def self.check(value, message)
     raise message unless value
+  end
+end
+
+class UIng::Window
+  def open_files : Array(String)?
+    UiSmoke.open_paths || previous_def
   end
 end
 
@@ -173,6 +180,8 @@ end
 
 class D4Plot::App
   @smoke_sidebar_width = 0
+  @smoke_region_before_open : Region?
+  @smoke_track_before_open : TrackLayer?
   @smoke_io_pending = false
   @smoke_io_done = false
   @smoke_io_error : Exception?
@@ -323,8 +332,10 @@ class D4Plot::App
     when 10
       return false if @conversion_worker.snapshot.state.active?
       UiSmoke.check(@conversion_worker.snapshot.state.succeeded?, "Could not retry after failure")
+      @smoke_region_before_open = @completed_region || raise "No region to preserve when opening files"
+      @smoke_track_before_open = selected_layer || raise "No track to preserve when opening files"
       @window.set_content_size(1120, 780)
-      load_d4_files([File.join(fixtures, "output.d4"), File.join(fixtures, "retry.d4")])
+      smoke_open_files([File.join(fixtures, "output.d4"), File.join(fixtures, "retry.d4")])
     end
     true
   end
@@ -356,9 +367,19 @@ class D4Plot::App
     end
   end
 
+  private def smoke_open_files(paths : Array(String))
+    UiSmoke.open_paths = paths
+    open_file_dialog
+  ensure
+    UiSmoke.open_paths = nil
+  end
+
   private def smoke_opened_tracks_step(directory, fixtures)
     return false if @loading || @file_load_id
-    UiSmoke.check(@layers.size == 2 && @annotation_path.nil?, "Batch opening did not replace the workspace")
+    UiSmoke.check(@layers.size == 2, "Opening files did not add exactly one new track and deduplicate the existing file")
+    UiSmoke.check(@annotation_path == File.join(fixtures, "genes.gtf.gz"), "Opening files lost the active annotation")
+    UiSmoke.check(@completed_region == @smoke_region_before_open && @history.back?, "Opening files lost the selected region or its history")
+    UiSmoke.check(selected_layer.try(&.same?(@smoke_track_before_open)), "Opening files replaced the selected track")
     UiSmoke.check(@track_list.native.selection.rows == [0], "Initial track selection was lost")
     UiSmoke.check(@navigation.visible? && @inspection.visible? && !@status.visible? && @view_summary.visible?, "Idle status bar did not show inspection and summary")
     region = @completed_region || raise "No completed view for the status bar"
@@ -379,7 +400,7 @@ class D4Plot::App
     contents = File.read(image_path)
     return false unless contents.ends_with?("</svg>\n")
     image = XML.parse(contents)
-    expected_height = StackGeometry.new(@canvas_width.to_f64, @row_height, 2).height(0.0).to_s
+    expected_height = StackGeometry.new(@canvas_width.to_f64, @row_height, 2).height(AnnotationRenderer.height_for(@annotation)).to_s
     UiSmoke.check(image.root.try(&.["height"]) == expected_height, "Plot export did not include the full Area height")
     UiSmoke.check(image.to_s.includes?("output.d4") && image.to_s.includes?("retry.d4"), "Plot export lost a track after the display changed")
     UiSmoke.check(@layers.first.source.path.ends_with?("retry.d4"), "Track order was not updated")
@@ -411,7 +432,7 @@ class D4Plot::App
                         end
     smoke_settings_window.smoke_capture(directory)
     smoke_settings_window.smoke_close
-    load_d4_files([File.join(fixtures, "slow.d4"), File.join(fixtures, "retry.d4")], append: true)
+    smoke_open_files([File.join(fixtures, "slow.d4"), File.join(fixtures, "retry.d4")])
     true
   end
 
@@ -422,7 +443,7 @@ class D4Plot::App
     cancel_loading
     UiSmoke.check(@layers.size == 2 && !@layers.last.visible?, "Cancelling changed the previous workspace")
     UiSmoke.check(!@progress.visible? && !@cancel_files.visible?, "Cancelled progress remained visible")
-    load_d4_files([File.join(fixtures, "retry.d4")], append: true)
+    smoke_open_files([File.join(fixtures, "retry.d4")])
     true
   end
 
