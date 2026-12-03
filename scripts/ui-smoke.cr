@@ -263,6 +263,7 @@ class D4Plot::App
       return false if @loading
       UiSmoke.check(!@details_visible && !@details.visible?, "Annotations opened Show details")
       UiSmoke.check(@annotation_path == File.join(fixtures, "genes.gtf.gz"), "Annotation selection was not committed")
+      smoke_annotation_hover
       UiSmoke.capture(@window, directory, "05-view-annotation")
       @pending_annotation_path = File.join(fixtures, "missing.bed")
       layout = stack_geometry.plot(0)
@@ -293,6 +294,20 @@ class D4Plot::App
       smoke_conversion_window.smoke_create
     end
     true
+  end
+
+  private def smoke_annotation_hover
+    region = @completed_region || raise "No completed view for annotation hover"
+    stack = stack_geometry
+    layout = stack.plot(0)
+    y = stack.annotation_top + AnnotationRenderer::HEADER_HEIGHT + 18.0
+    event = UIng::LibUI::AreaMouseEvent.new(x: layout.x_for_base(2_i64, region), y: y)
+    mouse_event(event)
+    UiSmoke.check(@renderer.annotation_hover.try(&.items.first.name) == "A", "Hover missed the drawn annotation")
+    UiSmoke.check(@inspection.text.to_s.includes?("A · chr1:1–5 (+)"), "Annotation name and coordinates did not reach the status bar")
+    event.x = 0.0
+    mouse_event(event)
+    UiSmoke.check(@renderer.annotation_hover.nil? && @inspection.text == D4Plot.t("app.inspection_short"), "Moving away left a stale annotation hover")
   end
 
   private def smoke_retry_step(step, directory, fixtures)

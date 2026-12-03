@@ -25,6 +25,7 @@ module D4Plot
     PROGRAM_NAME = "D4 Plot Viewer"
 
     private MIN_DRAG_DISTANCE = 4.0
+    private REPOSITORY_URL    = "https://github.com/kojix2/d4-plot"
 
     @window : UIng::Window
     @area : UIng::Area
@@ -157,7 +158,7 @@ module D4Plot
       menu_items[:settings].on_clicked { open_settings }
       menu_items[:guide].on_clicked { show_help }
       menu_items[:about].on_clicked do
-        @window.msg_box(PROGRAM_NAME, "#{PROGRAM_NAME} #{D4Plot::VERSION}\n\n#{D4Plot.t("app.about")}")
+        @window.msg_box(PROGRAM_NAME, "#{D4Plot::VERSION}\n#{REPOSITORY_URL}")
       end
       @window.on_closing do
         if confirm_quit
@@ -368,9 +369,9 @@ module D4Plot
       @status.show
     end
 
-    private def show_inspection(text : String)
+    private def show_inspection(text : String, tooltip : String = text)
       @inspection.text = text.gsub(" | ", " · ")
-      @inspection.tooltip = text
+      @inspection.tooltip = tooltip
       @status.hide
       @inspection.show
     end
@@ -449,6 +450,8 @@ module D4Plot
       @handler.mouse_crossed do |_, left|
         if left
           @renderer.hover_index = nil
+          @renderer.hover_layer = nil
+          @renderer.annotation_hover = nil
           reset_inspection
           @area.queue_redraw_all
         end
@@ -482,6 +485,7 @@ module D4Plot
     end
 
     private def resize_canvas
+      reset_annotation_hover
       sidebar = !@layers.empty? && @preferences.sidebar_visible?
       @canvas_width = Math.max(@window.content_size[0] - (sidebar ? 356 : 64), 240)
       annotation_height = AnnotationRenderer.height_for(@annotation)
@@ -1187,6 +1191,7 @@ module D4Plot
     end
 
     private def scroll_event(event) : Bool
+      @area.queue_redraw_all if reset_annotation_hover
       return false unless event.delta_y.finite? && event.delta_y != 0
       return false if event.delta_x.abs >= event.delta_y.abs
       return false unless @completed_region
@@ -1220,7 +1225,7 @@ module D4Plot
       layout = stack.plot(index || 0)
       fraction = layout.fraction(event.x)
       inside = !layer.nil? && layout.contains?(event.x, event.y)
-      inspect_mouse(layer, region, fraction, inside)
+      inspect_mouse(event, stack, layer, region, fraction, inside)
       if event.down == 1 || event.down == 3
         handle_mouse_down(event, layer, index, stack, region, layout, fraction, inside)
       elsif event.up == 1 || event.up == 3
@@ -1235,17 +1240,54 @@ module D4Plot
       @area.queue_redraw_all
     end
 
-    private def inspect_mouse(layer : TrackLayer?, region : Region, fraction : Float64, inside : Bool)
+    private def inspect_mouse(event, stack, layer : TrackLayer?, region : Region, fraction : Float64, inside : Bool)
       @renderer.hover_index = nil
       @renderer.hover_layer = nil
-      return unless inside && @drag.nil?
-      return unless layer
-      return unless view = layer.view
-      return unless view.region == region
-      bin = view.bin_at(fraction)
-      show_inspection("#{layer.source.label} · #{view.inspect_bin(bin)}")
-      @renderer.hover_index = bin
-      @renderer.hover_layer = layer.source.key
+      previous_annotation = @renderer.annotation_hover
+      @renderer.annotation_hover = nil
+      return if @drag
+
+      if inside && layer && (view = layer.view) && view.region == region
+        bin = view.bin_at(fraction)
+        show_inspection("#{layer.source.label} · #{view.inspect_bin(bin)}")
+        @renderer.hover_index = bin
+        @renderer.hover_layer = layer.source.key
+      elsif hover = @renderer.annotation_at(event.x, event.y, stack, region, @annotation, @public_genes)
+        @renderer.annotation_hover = hover
+        show_annotation_inspection(hover)
+      elsif previous_annotation
+        reset_inspection
+      end
+    end
+
+    private def reset_annotation_hover : Bool
+      return false unless @renderer.annotation_hover
+      @renderer.annotation_hover = nil
+      reset_inspection
+      true
+    end
+
+    private def show_annotation_inspection(hover : AnnotationTrackLayout::Hover) : Nil
+      source = hover.layout.track.is_a?(GeneTrack) ? public_title : @annotation_path.try { |path| short_name(path) }
+      if hover.items.size == 1
+        show_inspection([describe_annotation(hover.items.first), source].compact.join(" · "))
+      else
+        names = hover.items.map(&.name).uniq
+        summary = names.first(3).join(", ")
+        summary += "…" if names.size > 3
+        text = D4Plot.t("annotation.hover_candidates", number: hover.items.size, names: summary)
+        details = hover.items.first(3).map { |item| describe_annotation(item) }
+        show_inspection(text, ([text, source].compact + details).join("\n"))
+      end
+    end
+
+    private def describe_annotation(item : AnnotationTrackLayout::Item) : String
+      feature = item.feature
+      start = DisplayFormat.position(feature.start1)
+      finish = DisplayFormat.position(feature.end1)
+      text = "#{item.name} · #{feature.chromosome}:#{start}–#{finish}"
+      strand = feature.strand
+      strand == "+" || strand == "-" ? "#{text} (#{strand})" : text
     end
 
     private def handle_mouse_down(event, layer : TrackLayer?, index : Int32?, stack : StackGeometry,
@@ -1321,6 +1363,7 @@ module D4Plot
       @renderer.overview_preview_region = nil
       @renderer.hover_index = nil
       @renderer.hover_layer = nil
+      @renderer.annotation_hover = nil
       reset_inspection
     end
 

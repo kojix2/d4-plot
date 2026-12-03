@@ -11,9 +11,13 @@ module D4Plot
   class PlotRenderer
     property hover_layer : Tuple(String, String)? = nil
     property hover_index : Int32? = nil
+    property annotation_hover : AnnotationTrackLayout::Hover? = nil
     property selection : Tuple(Float64, Float64)? = nil
     property preview_region : Region? = nil
     property overview_preview_region : Region? = nil
+
+    @public_annotation_layout : AnnotationTrackLayout?
+    @local_annotation_layout : AnnotationTrackLayout?
 
     def initialize
       @annotation_renderer = AnnotationRenderer.new
@@ -47,14 +51,38 @@ module D4Plot
       if layers.empty?
         label(ctx, D4Plot.t("plot.all_hidden"), layout.left, 110.0, layout.width, :center)
       end
-      annotation_top = stack.annotation_top
-      if public_genes
-        @annotation_renderer.draw_genes(ctx, public_genes, region, layout.left, annotation_top, layout.width,
-          AnnotationRenderer::MAX_HEIGHT, public_name || D4Plot.t("annotation.public_title", genome: "", source: "UCSC"))
-        annotation_top += AnnotationRenderer::MAX_HEIGHT
+      public_layout, local_layout = annotation_layouts(stack, region, annotation_track, public_genes)
+      if public_layout
+        @annotation_renderer.draw(ctx, public_layout,
+          public_name || D4Plot.t("annotation.public_title", genome: "", source: "UCSC"), @annotation_hover)
       end
-      @annotation_renderer.draw(ctx, annotation_track, region, layout.left, annotation_top, layout.width,
-        AnnotationRenderer.height_for(annotation_track), D4Plot.t("annotation.local_title"))
+      if local_layout
+        @annotation_renderer.draw(ctx, local_layout, D4Plot.t("annotation.local_title"), @annotation_hover)
+      end
+    end
+
+    def annotation_at(x : Float64, y : Float64, stack : StackGeometry, region : Region,
+                      annotation_track : AnnotationTrack?, public_genes : GeneTrack?) : AnnotationTrackLayout::Hover?
+      return if y < stack.annotation_top
+
+      public_layout, local_layout = annotation_layouts(stack, region, annotation_track, public_genes)
+      public_layout.try(&.hover_at(x, y)) || local_layout.try(&.hover_at(x, y))
+    end
+
+    private def annotation_layouts(stack, region, annotation_track, public_genes)
+      plot = stack.plot(0)
+      top = stack.annotation_top
+      @public_annotation_layout = annotation_layout(@public_annotation_layout, public_genes, region, plot, top)
+      top += AnnotationRenderer::MAX_HEIGHT if public_genes
+      @local_annotation_layout = annotation_layout(@local_annotation_layout, annotation_track, region, plot, top)
+      {@public_annotation_layout, @local_annotation_layout}
+    end
+
+    private def annotation_layout(cached, track, region, plot, top)
+      return unless track
+      return cached if cached && cached.matches?(track, region, plot.left, top, plot.width)
+
+      AnnotationTrackLayout.new(track, region, plot.left, top, plot.width)
     end
 
     private def shared_range_for(layers, completed_region, settings, shared_y)

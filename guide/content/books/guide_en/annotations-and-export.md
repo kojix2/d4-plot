@@ -6,6 +6,8 @@ Choose a public genome at the beginning of the row with **Chromosome**, **Region
 
 No public genome is selected by default. A new **Open D4** clears both annotation selections; **Add D4** keeps them. D4 does not identify its reference assembly, so select the matching public genome yourself. Conventional names such as `1` and `chr1` are mapped for public genes. Local files still require exact chromosome names (`1` differs from `chr1`). GFF3/GTF display gene, transcript, mRNA, and exon features.
 
+Hover over a drawn gene or annotation to highlight it and see its name, coordinates, and source in the lower-left status bar. This also works when the in-track label is too narrow to show. Lanes are inspected separately. If nearby features in the same lane share the pointer's hit area, the status bar shows candidates instead of guessing.
+
 Plain or gzip files can be loaded into memory up to 32 MiB and 100,000 parsed features. For larger files, use bgzip with a tabix `.tbi` or `.csi` index. Indexed `.gz` files are queried through HTSlib.
 
 ## Export bins
