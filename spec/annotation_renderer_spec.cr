@@ -33,7 +33,7 @@ describe D4Plot::AnnotationTrackLayout do
     item = layout.items.first
 
     (item.right - item.left).should be < 1.0
-    layout.hover_at(item.right + 2.0, item.y).not_nil!.items.map(&.name).should eq(["Tiny"])
+    layout.hover_at(item.right + 2.0, item.y).try(&.items.map(&.name)).should eq(["Tiny"])
     layout.hover_at(item.right + 4.0, item.y).should be_nil
   end
 
@@ -47,8 +47,8 @@ describe D4Plot::AnnotationTrackLayout do
     first, second = layout.items
     x = (second.left + first.right) / 2
 
-    layout.hover_at(x, first.y).not_nil!.items.map(&.name).should eq(["A"])
-    layout.hover_at(x, second.y).not_nil!.items.map(&.name).should eq(["B"])
+    layout.hover_at(x, first.y).try(&.items.map(&.name)).should eq(["A"])
+    layout.hover_at(x, second.y).try(&.items.map(&.name)).should eq(["B"])
     layout.hover_at(x, (first.y + second.y) / 2).should be_nil
   end
 
@@ -59,8 +59,8 @@ describe D4Plot::AnnotationTrackLayout do
     layout = D4Plot::AnnotationTrackLayout.new(D4Plot::AnnotationTrack.features([first, second]), region, 0.0, 240.0, 1000.0)
     y = layout.items.first.y
 
-    layout.hover_at(201.0, y).not_nil!.items.map(&.name).should eq(["A"])
-    layout.hover_at(203.0, y).not_nil!.items.map(&.name).should eq(["A", "B"])
+    layout.hover_at(201.0, y).try(&.items.map(&.name)).should eq(["A"])
+    layout.hover_at(203.0, y).try(&.items.map(&.name)).should eq(["A", "B"])
   end
 
   it "ignores offscreen and lane-limited features instead of targeting an edge or a hidden lane" do
@@ -87,8 +87,8 @@ describe D4Plot::PlotRenderer do
     x = stack.plot(0).x_for_base(30_i64, region)
     y = stack.annotation_top + D4Plot::AnnotationTrackLayout::HEADER_HEIGHT + 18.0
 
-    renderer.annotation_at(x, y, stack, region, local_track, public_track).not_nil!.items.first.name.should eq("Public")
-    renderer.annotation_at(x, y + D4Plot::AnnotationTrackLayout::HEIGHT, stack, region, local_track, public_track).not_nil!.items.first.name.should eq("Local")
-    renderer.annotation_at(x, y, stack, region, local_track, nil).not_nil!.items.first.name.should eq("Local")
+    renderer.annotation_at(x, y, stack, region, local_track, public_track).try(&.items.first.name).should eq("Public")
+    renderer.annotation_at(x, y + D4Plot::AnnotationTrackLayout::HEIGHT, stack, region, local_track, public_track).try(&.items.first.name).should eq("Local")
+    renderer.annotation_at(x, y, stack, region, local_track, nil).try(&.items.first.name).should eq("Local")
   end
 end

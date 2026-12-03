@@ -9,7 +9,7 @@ end
 describe D4Plot::XAxis do
   it "keeps both chosen endpoints and omits a round label that would overlap one" do
     ticks = x_ticks(1_003_421_u32, 1_081_286_u32)
-    ticks.map(&.label).should eq(%w[1,003,421 1,020,000 1,040,000 1,060,000 1,081,286])
+    ticks.map(&.label).should eq(["1,003,421", "1,020,000", "1,040,000", "1,060,000", "1,081,286"])
     ticks.each_cons_pair { |left, right| left.label_right.should be < right.label_left }
   end
 

@@ -85,7 +85,7 @@ describe D4Plot::SvgExport do
 
       document = XML.parse(File.read(file.path))
       axis_labels = document.xpath_nodes("//*[local-name()='text' and @x='72.000']").map(&.content)
-      axis_labels.should eq(%w[500 1,000 1,500 2,000] * 2)
+      axis_labels.should eq(["500", "1,000", "1,500", "2,000"] * 2)
     end
   end
 
@@ -121,7 +121,11 @@ describe D4Plot::SvgExport do
           settings, 2_000_000_u32, 900, 220.0, false, nil).write
         document = XML.parse(File.read(file.path))
         labels = document.xpath_nodes("//*[local-name()='text' and @text-anchor='middle']").map(&.content)
-        expected = scaled ? ["1,003,421 bp", "1.02 Mb", "1.04 Mb", "1.06 Mb", "1,081,286 bp"] : %w[1,003,421 1,020,000 1,040,000 1,060,000 1,081,286]
+        expected = if scaled
+                     ["1,003,421 bp", "1.02 Mb", "1.04 Mb", "1.06 Mb", "1,081,286 bp"]
+                   else
+                     ["1,003,421", "1,020,000", "1,040,000", "1,060,000", "1,081,286"]
+                   end
         labels.should eq(expected)
       end
     end

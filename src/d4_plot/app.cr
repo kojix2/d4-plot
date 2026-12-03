@@ -1230,12 +1230,8 @@ module D4Plot
         handle_mouse_down(event, layer, index, stack, region, layout, fraction, inside)
       elsif event.up == 1 || event.up == 3
         finish_drag(fraction, layout)
-      elsif drag = @drag
-        if (event.held1_to64 & 0b101_u64) == 0
-          clear_drag
-        else
-          preview_drag(drag, fraction, layout)
-        end
+      else
+        update_drag_preview(event.held1_to64, fraction, layout)
       end
       @area.queue_redraw_all
     end
@@ -1272,7 +1268,7 @@ module D4Plot
       if hover.items.size == 1
         show_inspection([describe_annotation(hover.items.first), source].compact.join(" · "))
       else
-        names = hover.items.map(&.name).uniq
+        names = hover.items.map(&.name).uniq!
         summary = names.first(3).join(", ")
         summary += "…" if names.size > 3
         text = D4Plot.t("annotation.hover_candidates", number: hover.items.size, names: summary)
@@ -1303,7 +1299,13 @@ module D4Plot
       start_mouse_action(event, region, layout, fraction, inside)
     end
 
-    private def preview_drag(drag : Tuple(Float64, Region, Bool), fraction : Float64, layout : PlotGeometry)
+    private def update_drag_preview(held_buttons : UInt64, fraction : Float64, layout : PlotGeometry)
+      return unless drag = @drag
+      if (held_buttons & 0b101_u64) == 0
+        clear_drag
+        return
+      end
+
       if @drag_cursor.active? || (fraction - drag[0]).abs * layout.width >= MIN_DRAG_DISTANCE
         @drag_cursor.show(drag[2])
       end
