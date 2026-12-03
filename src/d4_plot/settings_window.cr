@@ -15,8 +15,12 @@ module D4Plot
     @destroyed = false
 
     def initialize(@settings : PlotSettings, @preferences : Preferences, @parent : UIng::Window, @background_io : BackgroundIO, @on_apply : Proc(Bool, Nil), @on_close : Proc(Nil))
-      @window = UIng::Window.new(D4Plot.t("settings.title"), 460, 540, margined: true)
+      @window = UIng::Window.new(D4Plot.t("settings.title"), 460, 566, margined: true)
       @bins = UIng::Spinbox.new(16, 4096, @settings.point_count)
+      @x_axis_units = UIng::Combobox.new
+      @x_axis_units.append("bp")
+      @x_axis_units.append("kb / Mb / Gb")
+      @x_axis_units.selected = @settings.x_axis_scaled_units? ? 1 : 0
       @auto = UIng::Checkbox.new(D4Plot.t("settings.auto_scale"))
       @auto.checked = @settings.y_min.nil? && @settings.y_max.nil?
       @zero = UIng::Checkbox.new(D4Plot.t("settings.include_zero"))
@@ -43,6 +47,7 @@ module D4Plot
       form = UIng::Form.new
       form.padded = true
       form.append(D4Plot.t("settings.bins"), @bins)
+      form.append(D4Plot.t("settings.x_axis_units"), @x_axis_units)
       form.append(D4Plot.t("settings.y_scale"), @auto)
       form.append("", @zero)
       form.append(D4Plot.t("settings.fixed_minimum"), @min)
@@ -128,6 +133,7 @@ module D4Plot
     private def settings_candidate(minimum : Float64?, maximum : Float64?, lines : Array(Float64)) : PlotSettings
       candidate = @settings.dup
       candidate.point_count = @bins.value
+      candidate.x_axis_scaled_units = @x_axis_units.selected == 1
       candidate.y_min = minimum
       candidate.y_max = maximum
       candidate.y_axis_from_zero = @zero.checked?

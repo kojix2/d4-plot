@@ -2,6 +2,7 @@ require "./annotation_renderer"
 require "./plot_geometry"
 require "./plot_settings"
 require "./track_layer"
+require "./x_axis"
 require "./y_axis"
 
 module D4Plot
@@ -74,8 +75,9 @@ module D4Plot
         bases: DisplayFormat.position(@region.length)), layout.left, 8.0, layout.width, size: 13)
       draw_overview(io, layout)
       shared_range = shared_range_for
+      x_ticks = XAxis.ticks(@region, layout, @stack.width, @settings.x_axis_scaled_units?) if @settings.show_axis_ticks?
       @layers.each_with_index do |layer, index|
-        draw_layer(io, layer, index, shared_range)
+        draw_layer(io, layer, index, shared_range, x_ticks)
       end
       label(io, D4Plot.t("plot.all_hidden"), layout.left, 110.0, layout.width, :center) if @layers.empty?
       draw_public_genes(io, layout)
@@ -102,7 +104,7 @@ module D4Plot
     end
 
     private def draw_layer(io : IO, layer : TrackLayer, index : Int32,
-                           shared_range : Tuple(Float64, Float64)?) : Nil
+                           shared_range : Tuple(Float64, Float64)?, x_ticks : Array(XAxis::Tick)?) : Nil
       layout = @stack.plot(index)
       top = @stack.row_top(index)
       if layer.source.key == @selected
@@ -119,7 +121,7 @@ module D4Plot
       else
         label(io, layer.error || D4Plot.t("plot.waiting"), layout.left, layout.top + 20, layout.width, :center)
       end
-      draw_ticks(io, layout) if @settings.show_axis_ticks?
+      draw_ticks(io, layout, x_ticks) if x_ticks
     end
 
     private def draw_signal_row(io : IO, view : SampledView, layout : PlotGeometry,
@@ -178,13 +180,11 @@ module D4Plot
       end
     end
 
-    private def draw_ticks(io : IO, layout : PlotGeometry) : Nil
-      count = Math.min(5, @region.length.to_i64).to_i
-      count.times do |index|
-        position = @region.start1.to_i64 + (count == 1 ? 0_i64 : (@region.length.to_i64 - 1) * index // (count - 1))
-        x = layout.left + (position - @region.start0 - 0.5) / @region.length * layout.width
-        line(io, x, layout.top + layout.height, x, layout.top + layout.height + 4.0, "#858f99")
-        label(io, DisplayFormat.position(position), x - 60, layout.top + layout.height + 8, 120.0, :center)
+    private def draw_ticks(io : IO, layout : PlotGeometry, ticks : Array(XAxis::Tick)) : Nil
+      y = layout.top + layout.height
+      ticks.each do |tick|
+        line(io, tick.x, y, tick.x, y + 4.0, "#858f99")
+        label(io, tick.label, tick.label_left, y + 8, tick.label_width, :center)
       end
     end
 

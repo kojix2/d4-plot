@@ -787,10 +787,9 @@ module D4Plot
         @region_entry.text = result.request.region.to_s
         failed = result.layers.count { |sample| !sample.error.nil? }
         bases = DisplayFormat.base_span(result.request.region.length)
-        @view_summary.text = D4Plot.t("app.view_summary", bases: bases, tracks: result.layers.size)
-        if failed > 0
-          @view_summary.text = "#{@view_summary.text} · #{D4Plot.t("app.unavailable_summary", failed: failed)}"
-        end
+        summary = bases
+        summary += " · #{D4Plot.t("app.unavailable_summary", failed: failed)}" if failed > 0
+        @view_summary.text = summary
         @view_summary.tooltip = D4Plot.t("app.view_status", bases: bases,
           tracks: result.layers.size, failed: failed, elapsed: result.elapsed_ms.round(1))
         @status.hide

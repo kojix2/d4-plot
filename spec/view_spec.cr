@@ -21,11 +21,10 @@ describe D4Plot::DisplayFormat do
     D4Plot::DisplayFormat.base_span(999_999_999_u32).should eq("999,999,999 bp (1 Gb)")
   end
 
-  it "shows both units once in the localized status bar and tooltip" do
+  it "keeps the exact and scaled span in the localized tooltip" do
     I18n.with_locale("ja") do
       bases = D4Plot::DisplayFormat.base_span(50_000_u32)
-      D4Plot.t("app.view_summary", bases: bases, tracks: 2).should eq("50,000 bp (50 kb) · 2 トラック")
-      D4Plot.t("app.view_status", bases: bases, tracks: 2, failed: 0, elapsed: 10).should start_with("50,000 bp (50 kb) | ")
+      D4Plot.t("app.view_status", bases: bases, tracks: 2, failed: 0, elapsed: 10).should start_with("50,000 bp (50 kb) | 表示トラック数: 2 | ")
     end
   end
 end

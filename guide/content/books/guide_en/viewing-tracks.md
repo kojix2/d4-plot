@@ -20,6 +20,8 @@ Use **Shared Y** to compare heights. Use separate automatic scales to compare sh
 
 The region field accepts `chr1:100-200`, `chr1:100`, or `chr1`. Coordinates are 1-based and inclusive.
 
+The X axis always shows the exact start and end coordinates. Interior ticks use round genomic coordinates and are omitted if their labels would overlap. Under **Settings → X-axis units**, choose **bp** or **kb / Mb / Gb** for interior ticks. The endpoints stay in bp in either mode.
+
 | Action | Result |
 | --- | --- |
 | Drag | Pan |

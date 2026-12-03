@@ -106,6 +106,27 @@ describe D4Plot::SvgExport do
     end
   end
 
+  it "exports the same exact endpoints and round interior X ticks in either unit mode" do
+    File.tempfile("d4-plot-x-axis", ".svg") do |file|
+      file.close
+      region = D4Plot::Region.new("chr1", 1_003_421_u32, 1_081_286_u32)
+      source = D4Plot::TrackSource.new("/tmp/sample.d4", "signal", {"chr1" => 2_000_000_u32}, 1.0)
+      layer = D4Plot::TrackLayer.new(source)
+      layer.view = D4Plot::SampledView.new(region, [{1_040_000_u32, 10.0}])
+      settings = D4Plot::PlotSettings.new
+
+      [false, true].each do |scaled|
+        settings.x_axis_scaled_units = scaled
+        D4Plot::SvgExport.new(file.path, [] of String, region, [layer], nil,
+          settings, 2_000_000_u32, 900, 220.0, false, nil).write
+        document = XML.parse(File.read(file.path))
+        labels = document.xpath_nodes("//*[local-name()='text' and @text-anchor='middle']").map(&.content)
+        expected = scaled ? ["1,003,421 bp", "1.02 Mb", "1.04 Mb", "1.06 Mb", "1,081,286 bp"] : %w[1,003,421 1,020,000 1,040,000 1,060,000 1,081,286]
+        labels.should eq(expected)
+      end
+    end
+  end
+
   it "refuses to overwrite an input file through a hard link" do
     File.tempfile("d4-plot-svg-source") do |file|
       file.puts("keep source")

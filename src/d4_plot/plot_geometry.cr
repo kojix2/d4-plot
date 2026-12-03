@@ -47,6 +47,11 @@ module D4Plot
     def x_for(position : Int64, region : Region) : Float64
       @left + (position - region.start0).to_f64 / region.length * @width
     end
+
+    # The viewer labels 1-based bases at their centers, not bin boundaries.
+    def x_for_base(position : Int64, region : Region) : Float64
+      @left + (position - region.start0 - 0.5) / region.length * @width
+    end
   end
 
   # Geometry is in document coordinates. libui already adjusts scrolling-area

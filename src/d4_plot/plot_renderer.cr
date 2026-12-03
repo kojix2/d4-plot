@@ -4,6 +4,7 @@ require "./annotation_renderer"
 require "./plot_settings"
 require "./plot_geometry"
 require "./track_layer"
+require "./x_axis"
 require "./y_axis"
 
 module D4Plot
@@ -38,9 +39,10 @@ module D4Plot
         bases: DisplayFormat.position(region.length)), layout.left, 8.0, layout.width, :left, 13.0)
       draw_overview(ctx, layout, @overview_preview_region || region, chromosomes)
       shared_range = shared_range_for(layers, completed_region, settings, shared_y)
+      x_ticks = XAxis.ticks(region, layout, stack.width, settings.x_axis_scaled_units?) if settings.show_axis_ticks?
       layers.each_with_index do |layer, index|
         next unless stack.visible?(index, params.clip_y, params.clip_height)
-        draw_layer(ctx, layer, index, stack, region, completed_region, settings, shared_range, shared_y, selected)
+        draw_layer(ctx, layer, index, stack, region, completed_region, settings, shared_range, shared_y, selected, x_ticks)
       end
       if layers.empty?
         label(ctx, D4Plot.t("plot.all_hidden"), layout.left, 110.0, layout.width, :center)
@@ -62,7 +64,7 @@ module D4Plot
       settings.y_range(views.min_of(&.minimum), views.max_of(&.maximum))
     end
 
-    private def draw_layer(ctx, layer, index, stack, region, completed_region, settings, shared_range, shared_y, selected)
+    private def draw_layer(ctx, layer, index, stack, region, completed_region, settings, shared_range, shared_y, selected, x_ticks)
       row = stack.plot(index)
       top = stack.row_top(index)
       if layer.source.key == selected
@@ -79,7 +81,7 @@ module D4Plot
       else
         label(ctx, layer.error || D4Plot.t("plot.waiting"), row.left, row.top + 20, row.width, :center)
       end
-      draw_ticks(ctx, row, region) if settings.show_axis_ticks?
+      draw_ticks(ctx, row, x_ticks) if x_ticks
     end
 
     private def draw_signal_row(ctx, layer, view, row, region, settings, shared_range, shared_y)
@@ -204,18 +206,14 @@ module D4Plot
       end
     end
 
-    private def draw_ticks(ctx, layout, region)
-      count = Math.min(5, region.length.to_i64).to_i
-      positions = Array.new(count) do |index|
-        region.start1.to_i64 + (count == 1 ? 0_i64 : (region.length.to_i64 - 1) * index // (count - 1))
-      end
-      positions.each do |position|
-        x = layout.left + (position - region.start0 - 0.5) / region.length * layout.width
+    private def draw_ticks(ctx, layout, ticks)
+      y = layout.top + layout.height
+      ticks.each do |tick|
         ctx.stroke_path(brush(0.52, 0.56, 0.60), thickness: 1.0) do |path|
-          path.new_figure(x, layout.top + layout.height)
-          path.line_to(x, layout.top + layout.height + 4.0)
+          path.new_figure(tick.x, y)
+          path.line_to(tick.x, y + 4.0)
         end
-        label(ctx, DisplayFormat.position(position), x - 60, layout.top + layout.height + 8, 120.0, :center)
+        label(ctx, tick.label, tick.label_left, y + 8, tick.label_width, :center)
       end
     end
 

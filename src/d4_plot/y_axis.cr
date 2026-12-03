@@ -1,3 +1,5 @@
+require "./axis_spacing"
+
 module D4Plot
   # Share the same round-number grid and decimal labels between the native
   # plot and SVG. The plot range itself (including fixed limits) is unchanged.
@@ -17,16 +19,7 @@ module D4Plot
       exponent = Math.log10(rough_step).floor.to_i.clamp(-323, 308)
       # The integer power can underflow via an overflowing intermediate reciprocal.
       unit = 10.0 ** exponent.to_f64
-      ratio = rough_step / unit
-      factor = if ratio < Math.sqrt(2.0)
-                 1
-               elsif ratio < Math.sqrt(10.0)
-                 2
-               elsif ratio < Math.sqrt(50.0)
-                 5
-               else
-                 10
-               end
+      factor = AxisSpacing.factor(rough_step / unit, ceiling: false)
       factor = 1 unless (unit * factor).finite?
       step = unit * factor
 

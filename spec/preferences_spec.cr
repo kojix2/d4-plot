@@ -67,6 +67,7 @@ describe D4Plot::Preferences do
       settings.public_annotation_source = "ensembl"
       settings.use_sum_index = false
       settings.show_axis_ticks = false
+      settings.x_axis_scaled_units = true
       settings.y_min = -5.0
       settings.y_max = 25.0
       settings.y_axis_from_zero = false
@@ -80,6 +81,7 @@ describe D4Plot::Preferences do
       loaded.settings.to_json.should eq(settings.to_json)
       loaded.settings.use_sum_index?.should be_false
       loaded.settings.show_axis_ticks?.should be_false
+      loaded.settings.x_axis_scaled_units?.should be_true
       loaded.height_index.should eq(2)
       loaded.shared_y?.should be_true
       loaded.sidebar_visible?.should be_false
@@ -92,6 +94,7 @@ describe D4Plot::Preferences do
       old = D4Plot::Preferences.load(path)
       old.settings.toolbar_display_mode.should eq(UIng::Toolbar::DisplayMode::IconAndTextVertical)
       old.settings.public_annotation_source.should eq("ucsc")
+      old.settings.x_axis_scaled_units?.should be_false
       old.height_index.should eq(2)
       old.sidebar_visible?.should be_true
 

@@ -149,6 +149,11 @@ class D4Plot::ConversionWindow
 end
 
 class D4Plot::SettingsWindow
+  def smoke_apply_axis_units
+    @x_axis_units.selected = 1
+    apply_settings
+  end
+
   def smoke_apply
     @toolbar_mode.selected = 2
     @bins.value = 512
@@ -341,6 +346,8 @@ class D4Plot::App
     UiSmoke.check(@layers.size == 2 && @annotation_path.nil?, "Batch opening did not replace the workspace")
     UiSmoke.check(@track_list.native.selection.rows == [0], "Initial track selection was lost")
     UiSmoke.check(@navigation.visible? && @inspection.visible? && !@status.visible? && @view_summary.visible?, "Idle status bar did not show inspection and summary")
+    region = @completed_region || raise "No completed view for the status bar"
+    UiSmoke.check(@view_summary.text == DisplayFormat.base_span(region.length), "Status bar showed more than the view span")
     UiSmoke.capture(@window, directory, "09-track-list")
     save_image(File.join(fixtures, "plot-export"))
     select_layer(1)
@@ -368,6 +375,9 @@ class D4Plot::App
     @shared_y.checked = true
     save_view_preferences
     open_settings
+    request_id = @request_id
+    smoke_settings_window.smoke_apply_axis_units
+    UiSmoke.check(@settings.x_axis_scaled_units? && @request_id == request_id, "Changing X-axis units did not apply without reloading data")
     smoke_settings_window.smoke_apply
     true
   end
@@ -381,6 +391,7 @@ class D4Plot::App
                           UiSmoke.check(saved.height_index == 0 && saved.shared_y?, "Layout preferences did not persist")
                           UiSmoke.check(saved.settings.point_count == 512 && saved.settings.plot_color == expected_color, "Display settings did not persist")
                           UiSmoke.check(saved.settings.toolbar_display_mode.icon_only?, "Toolbar preference did not persist")
+                          UiSmoke.check(saved.settings.x_axis_scaled_units?, "X-axis units did not persist")
                           FileUtils.cp(File.join(fixtures, "output.d4"), File.join(fixtures, "slow.d4"))
                         end
     smoke_settings_window.smoke_capture(directory)

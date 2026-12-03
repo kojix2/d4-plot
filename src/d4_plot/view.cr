@@ -23,6 +23,20 @@ module D4Plot
       "#{exact} (#{number} #{unit})"
     end
 
+    # Use the same unit throughout a view. Unlike the span in the status bar,
+    # axis coordinates are exact, including when zoomed in on a single base.
+    def self.scaled_position(value : Int, end_position : Int) : String
+      index = BASE_UNITS.rindex { |divisor, _| end_position >= divisor }
+      return position(value) unless index
+
+      divisor, unit = BASE_UNITS[index]
+      whole, remainder = value.divmod(divisor)
+      return "#{position(whole)} #{unit}" if remainder == 0
+
+      fraction = remainder.to_s.rjust(3 * (index + 1), '0').rstrip('0')
+      "#{position(whole)}.#{fraction} #{unit}"
+    end
+
     def self.value(value : Float64) : String
       "%.5g" % value
     end

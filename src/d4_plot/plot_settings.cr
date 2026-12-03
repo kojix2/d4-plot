@@ -13,6 +13,7 @@ module D4Plot
     property plot_color : PlotColor
     property? use_sum_index : Bool
     property? show_axis_ticks : Bool
+    property? x_axis_scaled_units : Bool
     property? y_axis_from_zero : Bool
     property y_min : Float64?
     property y_max : Float64?
@@ -26,6 +27,7 @@ module D4Plot
       @plot_color = {0.16, 0.42, 0.58, 1.0}
       @use_sum_index = true
       @show_axis_ticks = true
+      @x_axis_scaled_units = false
       @y_axis_from_zero = true
       @y_min = nil
       @y_max = nil
@@ -37,7 +39,7 @@ module D4Plot
        public_annotation_source: @public_annotation_source,
        toolbar_display_mode: @toolbar_display_mode.to_s, plot_color: @plot_color,
        use_sum_index: @use_sum_index, show_axis_ticks: @show_axis_ticks,
-       y_axis_from_zero: @y_axis_from_zero, y_min: @y_min, y_max: @y_max,
+       x_axis_scaled_units: @x_axis_scaled_units, y_axis_from_zero: @y_axis_from_zero, y_min: @y_min, y_max: @y_max,
        h_lines: @h_lines}.to_json(json)
     end
 
@@ -74,6 +76,8 @@ module D4Plot
       settings.use_sum_index = use_sum_index unless use_sum_index.nil?
       show_axis_ticks = data["show_axis_ticks"]?.try(&.as_bool?)
       settings.show_axis_ticks = show_axis_ticks unless show_axis_ticks.nil?
+      scaled = data["x_axis_scaled_units"]?.try(&.as_bool?)
+      settings.x_axis_scaled_units = scaled unless scaled.nil?
       zero = data["y_axis_from_zero"]?.try(&.as_bool?)
       settings.y_axis_from_zero = zero unless zero.nil?
     end
