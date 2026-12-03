@@ -214,7 +214,7 @@ ja:
     auto_y: "自動 Y（このトラック）"
     loaded_mean: "読み込み済み平均"
     mean: "平均"
-    summary: "%{mean}: %{value} | %{resolution} | %{scale}"
+    summary: "%{mean}: %{value} | %{resolution}"
     additional_features: "%{number} 個の追加要素がこれらのレーンに重なっています。確認するには拡大してください"
     region_header: "%{chromosome}:%{start}–%{end} | %{bases} bp"
     bases: "%{number} bp"

@@ -214,7 +214,7 @@ ar:
     auto_y: "Y تلقائي (هذا المسار)"
     loaded_mean: "المتوسط المحمّل"
     mean: "المتوسط"
-    summary: "%{mean}: %{value} | %{resolution} | %{scale}"
+    summary: "%{mean}: %{value} | %{resolution}"
     additional_features: "ميزات متداخلة إضافية: %{number}؛ كبّر لفحصها"
     region_header: "%{chromosome}:%{start}–%{end} | %{bases} bp"
     bases: "%{number} bp"

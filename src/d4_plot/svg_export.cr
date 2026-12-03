@@ -147,8 +147,7 @@ module D4Plot
           y_for(value, layout, range) - 18, 75.0, :right)
       end
       scale = @settings.y_min ? D4Plot.t("plot.fixed_y") : @shared_y ? D4Plot.t("app.shared_y") : D4Plot.t("plot.auto_y")
-      label(io, D4Plot.t("plot.summary", mean: D4Plot.t("plot.mean"), value: DisplayFormat.value(view.mean),
-        resolution: view.resolution, scale: scale), layout.left, layout.top + layout.height + 30, layout.width, :right)
+      label(io, view.summary(D4Plot.t("plot.mean"), scale), layout.left, layout.top + layout.height + 30, layout.width, :right)
     end
 
     private def signal_path(view : SampledView, layout : PlotGeometry,

@@ -215,7 +215,7 @@ id:
     loaded_mean: "Rata-rata termuat"
     mean: "Rata-rata"
     bases: "%{number} bp"
-    summary: "%{mean}: %{value} | %{resolution} | %{scale}"
+    summary: "%{mean}: %{value} | %{resolution}"
     additional_features: "Fitur tambahan yang tumpang tindih: %{number}; perbesar untuk memeriksanya"
     region_header: "%{chromosome}:%{start}–%{end} | %{bases} bp"
   view:

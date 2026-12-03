@@ -215,7 +215,7 @@ ko:
     loaded_mean: "불러온 평균"
     mean: "평균"
     bases: "%{number} bp"
-    summary: "%{mean}: %{value} | %{resolution} | %{scale}"
+    summary: "%{mean}: %{value} | %{resolution}"
     additional_features: "추가로 겹치는 특성 수: %{number}; 확인하려면 확대하세요"
     region_header: "%{chromosome}:%{start}–%{end} | %{bases} bp"
   view:

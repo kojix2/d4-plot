@@ -215,7 +215,7 @@ pl:
     loaded_mean: "Wczytana średnia"
     mean: "Średnia"
     bases: "%{number} bp"
-    summary: "%{mean}: %{value} | %{resolution} | %{scale}"
+    summary: "%{mean}: %{value} | %{resolution}"
     additional_features: "Dodatkowe nakładające się cechy: %{number}; powiększ, aby je sprawdzić"
     region_header: "%{chromosome}:%{start}–%{end} | %{bases} bp"
   view:

@@ -215,7 +215,7 @@ vi:
     loaded_mean: "Trung bình đã tải"
     mean: "Trung bình"
     bases: "%{number} bp"
-    summary: "%{mean}: %{value} | %{resolution} | %{scale}"
+    summary: "%{mean}: %{value} | %{resolution}"
     additional_features: "Đặc trưng chồng lấp bổ sung: %{number}; phóng to để kiểm tra"
     region_header: "%{chromosome}:%{start}–%{end} | %{bases} bp"
   view:

@@ -46,7 +46,7 @@ module D4Plot
       x_ticks = XAxis.ticks(region, layout, stack.width, settings.x_axis_scaled_units?) if settings.show_axis_ticks?
       layers.each_with_index do |layer, index|
         next unless stack.visible?(index, params.clip_y, params.clip_height)
-        draw_layer(ctx, layer, index, stack, region, completed_region, settings, shared_range, shared_y, selected, x_ticks)
+        draw_layer(ctx, layer, index, stack, region, completed_region, settings, shared_range, selected, x_ticks)
       end
       if layers.empty?
         label(ctx, D4Plot.t("plot.all_hidden"), layout.left, 110.0, layout.width, :center)
@@ -92,7 +92,7 @@ module D4Plot
       settings.y_range(views.min_of(&.minimum), views.max_of(&.maximum))
     end
 
-    private def draw_layer(ctx, layer, index, stack, region, completed_region, settings, shared_range, shared_y, selected, x_ticks)
+    private def draw_layer(ctx, layer, index, stack, region, completed_region, settings, shared_range, selected, x_ticks)
       row = stack.plot(index)
       top = stack.row_top(index)
       if layer.source.key == selected
@@ -105,14 +105,14 @@ module D4Plot
       label(ctx, title, row.left, top + 5, row.width, :left, 12.0)
       view = layer.view
       if view && view.region == completed_region
-        draw_signal_row(ctx, layer, view, row, region, settings, shared_range, shared_y)
+        draw_signal_row(ctx, layer, view, row, region, settings, shared_range)
       else
         label(ctx, layer.error || D4Plot.t("plot.waiting"), row.left, row.top + 20, row.width, :center)
       end
       draw_ticks(ctx, row, x_ticks) if x_ticks
     end
 
-    private def draw_signal_row(ctx, layer, view, row, region, settings, shared_range, shared_y)
+    private def draw_signal_row(ctx, layer, view, row, region, settings, shared_range)
       range = shared_range || settings.y_range(view.minimum, view.maximum)
       draw_grid(ctx, row, range)
       ctx.save
@@ -122,9 +122,9 @@ module D4Plot
       draw_reference_lines(ctx, row, range, settings)
       draw_inspection(ctx, view, row, layer.source.key == @hover_layer)
       ctx.restore
-      scale = settings.y_min ? D4Plot.t("plot.fixed_y") : shared_y ? D4Plot.t("app.shared_y") : D4Plot.t("plot.auto_y")
+      scale = D4Plot.t("plot.fixed_y") if settings.y_min
       mean_label = @preview_region ? D4Plot.t("plot.loaded_mean") : D4Plot.t("plot.mean")
-      label(ctx, D4Plot.t("plot.summary", mean: mean_label, value: DisplayFormat.value(view.mean), resolution: view.resolution, scale: scale), row.left, row.top + row.height + 30, row.width, :right)
+      label(ctx, view.summary(mean_label, scale), row.left, row.top + row.height + 30, row.width, :right)
     end
 
     private def draw_overview(ctx, layout, region, chromosomes)

@@ -215,7 +215,7 @@ nl:
     loaded_mean: "Geladen gemiddelde"
     mean: "Gemiddelde"
     bases: "%{number} bp"
-    summary: "%{mean}: %{value} | %{resolution} | %{scale}"
+    summary: "%{mean}: %{value} | %{resolution}"
     additional_features: "Extra overlappende kenmerken: %{number}; zoom in om ze te bekijken"
     region_header: "%{chromosome}:%{start}–%{end} | %{bases} bp"
   view:

@@ -214,7 +214,7 @@ ur:
     auto_y: "خودکار Y (یہ ٹریک)"
     loaded_mean: "لوڈ شدہ اوسط"
     mean: "اوسط"
-    summary: "%{mean}: %{value} | %{resolution} | %{scale}"
+    summary: "%{mean}: %{value} | %{resolution}"
     additional_features: "مزید باہم ڈھکنے والی خصوصیات: %{number}؛ معائنے کے لیے بڑا کریں"
     region_header: "%{chromosome}:%{start}–%{end} | %{bases} bp"
     bases: "%{number} bp"

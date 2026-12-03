@@ -215,7 +215,7 @@ es:
     loaded_mean: "Media cargada"
     mean: "Media"
     bases: "%{number} bp"
-    summary: "%{mean}: %{value} | %{resolution} | %{scale}"
+    summary: "%{mean}: %{value} | %{resolution}"
     additional_features: "Características solapadas adicionales: %{number}; amplíe para inspeccionarlas"
     region_header: "%{chromosome}:%{start}–%{end} | %{bases} bp"
   view:

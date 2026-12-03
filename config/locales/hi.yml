@@ -214,7 +214,7 @@ hi:
     auto_y: "स्वचालित Y (यह ट्रैक)"
     loaded_mean: "लोड किया गया औसत"
     mean: "औसत"
-    summary: "%{mean}: %{value} | %{resolution} | %{scale}"
+    summary: "%{mean}: %{value} | %{resolution}"
     additional_features: "अतिरिक्त ओवरलैप विशेषताएँ: %{number}; जाँचने के लिए ज़ूम बढ़ाएँ"
     region_header: "%{chromosome}:%{start}–%{end} | %{bases} bp"
     bases: "%{number} bp"

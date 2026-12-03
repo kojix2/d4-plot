@@ -214,7 +214,7 @@ bn:
     auto_y: "স্বয়ংক্রিয় Y (এই ট্র্যাক)"
     loaded_mean: "লোড করা গড়"
     mean: "গড়"
-    summary: "%{mean}: %{value} | %{resolution} | %{scale}"
+    summary: "%{mean}: %{value} | %{resolution}"
     additional_features: "অতিরিক্ত ওভারল্যাপ করা বৈশিষ্ট্য: %{number}; পরীক্ষা করতে বড় করুন"
     region_header: "%{chromosome}:%{start}–%{end} | %{bases} bp"
     bases: "%{number} bp"

@@ -215,7 +215,7 @@ de:
     loaded_mean: "Geladener Mittelwert"
     mean: "Mittelwert"
     bases: "%{number} bp"
-    summary: "%{mean}: %{value} | %{resolution} | %{scale}"
+    summary: "%{mean}: %{value} | %{resolution}"
     additional_features: "Zusätzliche überlappende Merkmale: %{number}; zum Prüfen vergrößern"
     region_header: "%{chromosome}:%{start}–%{end} | %{bases} bp"
   view:

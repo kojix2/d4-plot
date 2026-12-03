@@ -215,7 +215,7 @@ pt:
     loaded_mean: "Média carregada"
     mean: "Média"
     bases: "%{number} bp"
-    summary: "%{mean}: %{value} | %{resolution} | %{scale}"
+    summary: "%{mean}: %{value} | %{resolution}"
     additional_features: "Recursos adicionais sobrepostos: %{number}; amplie para inspecioná-los"
     region_header: "%{chromosome}:%{start}–%{end} | %{bases} bp"
   view:

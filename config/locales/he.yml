@@ -215,7 +215,7 @@ he:
     loaded_mean: "ממוצע שנטען"
     mean: "ממוצע"
     bases: "%{number} bp"
-    summary: "%{mean}: %{value} | %{resolution} | %{scale}"
+    summary: "%{mean}: %{value} | %{resolution}"
     additional_features: "תכונות חופפות נוספות: %{number}; הגדילו כדי לבדוק אותן"
     region_header: "%{chromosome}:%{start}–%{end} | %{bases} bp"
   view:

@@ -44,6 +44,7 @@ describe D4Plot::SvgExport do
       contents.should contain("plot-112")
       contents.should contain("plot-332")
       contents.should contain("L82.000 180.741")
+      contents.should contain(" | Auto Y (this track)")
     end
   end
 

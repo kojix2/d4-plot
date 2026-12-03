@@ -215,7 +215,7 @@ zh:
     loaded_mean: "已加载平均值"
     mean: "平均值"
     bases: "%{number} bp"
-    summary: "%{mean}：%{value} | %{resolution} | %{scale}"
+    summary: "%{mean}：%{value} | %{resolution}"
     additional_features: "另有 %{number} 个特征与这些轨道重叠；请放大查看"
     region_header: "%{chromosome}:%{start}–%{end} | %{bases} bp"
   view:

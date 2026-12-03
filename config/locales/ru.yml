@@ -215,7 +215,7 @@ ru:
     loaded_mean: "Загруженное среднее"
     mean: "Среднее"
     bases: "%{number} bp"
-    summary: "%{mean}: %{value} | %{resolution} | %{scale}"
+    summary: "%{mean}: %{value} | %{resolution}"
     additional_features: "Дополнительных перекрывающихся объектов: %{number}; увеличьте масштаб для просмотра"
     region_header: "%{chromosome}:%{start}–%{end} | %{bases} bp"
   view:

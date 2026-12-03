@@ -71,6 +71,15 @@ describe D4Plot::SampledView do
     view.resolution.should eq("1 bp / bin")
   end
 
+  it "omits the scale and its separator unless a scale label is supplied" do
+    region = D4Plot::Region.new("chr", 1_u32, 1_u32)
+    view = D4Plot::SampledView.new(region, [{1_u32, 3.0}])
+    I18n.with_locale("ja") do
+      view.summary(D4Plot.t("plot.mean")).should eq("平均: 3 | 1 bp / ビン")
+      view.summary(D4Plot.t("plot.mean"), D4Plot.t("plot.fixed_y")).should eq("平均: 3 | 1 bp / ビン | 固定 Y")
+    end
+  end
+
   it "rejects non-finite sample values before rendering or export" do
     region = D4Plot::Region.new("chr", 1_u32, 1_u32)
     expect_raises(ArgumentError, /finite/) do

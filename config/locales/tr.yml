@@ -215,7 +215,7 @@ tr:
     loaded_mean: "Yüklenen ortalama"
     mean: "Ortalama"
     bases: "%{number} bp"
-    summary: "%{mean}: %{value} | %{resolution} | %{scale}"
+    summary: "%{mean}: %{value} | %{resolution}"
     additional_features: "Ek örtüşen özellikler: %{number}; incelemek için yakınlaştırın"
     region_header: "%{chromosome}:%{start}–%{end} | %{bases} bp"
   view:

@@ -215,7 +215,7 @@ fr:
     loaded_mean: "Moyenne chargée"
     mean: "Moyenne"
     bases: "%{number} bp"
-    summary: "%{mean} : %{value} | %{resolution} | %{scale}"
+    summary: "%{mean} : %{value} | %{resolution}"
     additional_features: "Éléments supplémentaires superposés : %{number} ; zoomez pour les inspecter"
     region_header: "%{chromosome}:%{start}–%{end} | %{bases} bp"
   view:

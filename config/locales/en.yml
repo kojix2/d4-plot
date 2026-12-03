@@ -214,7 +214,7 @@ en:
     auto_y: "Auto Y (this track)"
     loaded_mean: "Loaded mean"
     mean: "Mean"
-    summary: "%{mean}: %{value} | %{resolution} | %{scale}"
+    summary: "%{mean}: %{value} | %{resolution}"
     additional_features: "Additional overlapping features: %{number}; zoom in to inspect them"
     region_header: "%{chromosome}:%{start}–%{end} | %{bases} bp"
     bases: "%{number} bp"

@@ -102,6 +102,11 @@ module D4Plot
       D4Plot.t("view.resolution", width: width)
     end
 
+    def summary(mean_label : String, scale : String? = nil) : String
+      summary = D4Plot.t("plot.summary", mean: mean_label, value: DisplayFormat.value(@mean), resolution: resolution)
+      scale ? "#{summary} | #{scale}" : summary
+    end
+
     def inspect_bin(index : Int32) : String
       left, right = bin_edges(index)
       D4Plot.t("view.bin_inspection", chromosome: @region.chromosome, start: DisplayFormat.position(left + 1),
