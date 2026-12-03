@@ -4,6 +4,7 @@ require "./annotation_renderer"
 require "./plot_settings"
 require "./plot_geometry"
 require "./track_layer"
+require "./y_axis"
 
 module D4Plot
   class PlotRenderer
@@ -126,15 +127,16 @@ module D4Plot
     end
 
     private def draw_grid(ctx, layout, range)
-      low, high = range
-      5.times do |index|
-        value = PlotSettings.interpolate(low, high, index / 4.0)
-        y = y_for(value, layout, range)
+      ticks = YAxis.ticks(range, layout.height)
+      width = layout.left - 12
+      size = YAxis.label_size(ticks, width)
+      ticks.each do |tick|
+        y = y_for(tick.value, layout, range)
         ctx.stroke_path(brush(0.88, 0.9, 0.92), thickness: 1.0) do |path|
           path.new_figure(layout.left, y)
           path.line_to(layout.left + layout.width, y)
         end
-        label(ctx, "%.3g" % value, 2.0, y - 8, layout.left - 12, :right)
+        label(ctx, tick.label, 2.0, y - 8 * size / 11, width, :right, size)
       end
     end
 

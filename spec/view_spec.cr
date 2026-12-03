@@ -87,7 +87,6 @@ describe D4Plot::PlotSettings do
     high.finite?.should be_true
     low.should be < high
     D4Plot::PlotSettings.normalized_position(0.0, low, high).finite?.should be_true
-    D4Plot::PlotSettings.interpolate(low, high, 0.5).finite?.should be_true
   end
 end
 

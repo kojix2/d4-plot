@@ -124,17 +124,7 @@ module D4Plot
       valid_plot_range?(low, high) ? {low, high} : fallback
     end
 
-    # Interpolate opposite-signed extreme endpoints without materializing an
-    # infinite span. These helpers keep native drawing and SVG coordinates
-    # finite for valid, very large D4 scaling factors.
-    def self.interpolate(low : Float64, high : Float64, fraction : Float64) : Float64
-      return low if fraction <= 0.0
-      return high if fraction >= 1.0
-      span = high - low
-      return low + span * fraction if span.finite?
-      low * (1.0 - fraction) + high * fraction
-    end
-
+    # Normalize opposite-signed extremes without materializing an infinite span.
     def self.normalized_position(value : Float64, low : Float64, high : Float64) : Float64
       span = high - low
       if span.finite?

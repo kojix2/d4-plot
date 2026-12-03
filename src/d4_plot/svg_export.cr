@@ -2,6 +2,7 @@ require "./annotation_renderer"
 require "./plot_geometry"
 require "./plot_settings"
 require "./track_layer"
+require "./y_axis"
 
 module D4Plot
   # Renders the complete scrolling plot from the same sampled views and layout
@@ -167,12 +168,13 @@ module D4Plot
     end
 
     private def draw_grid(io : IO, layout : PlotGeometry, range : Tuple(Float64, Float64)) : Nil
-      low, high = range
-      5.times do |index|
-        value = PlotSettings.interpolate(low, high, index / 4.0)
-        y = y_for(value, layout, range)
+      ticks = YAxis.ticks(range, layout.height)
+      width = layout.left - 12
+      size = YAxis.label_size(ticks, width)
+      ticks.each do |tick|
+        y = y_for(tick.value, layout, range)
         line(io, layout.left, y, layout.left + layout.width, y, "#e0e5eb")
-        label(io, "%.3g" % value, 2.0, y - 8, layout.left - 12, :right)
+        label(io, tick.label, 2.0, y - 8 * size / 11, width, :right, size)
       end
     end
 
@@ -311,7 +313,7 @@ module D4Plot
     end
 
     private def label(io : IO, value : String, x : Number, y : Number, width : Number,
-                      align : Symbol = :left, size : Int32 = 11, color : String = "#2e3947") : Nil
+                      align : Symbol = :left, size : Number = 11, color : String = "#2e3947") : Nil
       text_x = case align
                when :center then x.to_f + width / 2
                when :right  then x.to_f + width

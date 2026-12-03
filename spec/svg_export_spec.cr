@@ -67,6 +67,28 @@ describe D4Plot::SvgExport do
     end
   end
 
+  it "uses round decimal Y-axis labels within fixed limits on every track" do
+    File.tempfile("d4-plot-y-axis", ".svg") do |file|
+      file.close
+      chromosomes = {"chr" => 20_u32}
+      region = D4Plot::Region.new("chr", 1_u32, 20_u32)
+      tracks = [900.0, 2100.0].map_with_index do |value, index|
+        layer = D4Plot::TrackLayer.new(D4Plot::TrackSource.new("/tmp/sample#{index}.d4", "signal", chromosomes, 1.0))
+        layer.view = D4Plot::SampledView.new(region, [{10_u32, value}])
+        layer
+      end
+      settings = D4Plot::PlotSettings.new
+      settings.y_min = 123.0
+      settings.y_max = 2378.0
+      D4Plot::SvgExport.new(file.path, [] of String, region, tracks, nil,
+        settings, 20_u32, 800, 220.0, true, nil).write
+
+      document = XML.parse(File.read(file.path))
+      axis_labels = document.xpath_nodes("//*[local-name()='text' and @x='72.000']").map(&.content)
+      axis_labels.should eq(%w[500 1,000 1,500 2,000] * 2)
+    end
+  end
+
   it "keeps SVG geometry finite for extreme but finite scaled signals" do
     File.tempfile("d4-plot-extreme", ".svg") do |file|
       file.close
