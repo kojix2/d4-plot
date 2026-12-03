@@ -16,12 +16,13 @@ use [i18n](https://github.com/crystal-i18n/i18n), and HTTP proxy support uses
 Packaging scripts copy the dependency license texts into a `licenses` directory.
 macOS packages also include license texts from the Homebrew kegs supplying the
 bundled dynamic libraries, including transitive dependencies.
-Windows packages also include HTSlib/htscodecs licenses, the installed MSYS2
-license collection, and a package-version inventory for native dependencies.
+Windows packages also include licenses for HTSlib/htscodecs and
+[LibYAML](https://github.com/yaml/libyaml), the installed MSYS2 license collection,
+and a package-version inventory.
 Native dependencies retain their own licenses; d4-plot's MIT license does not
 replace them. MSYS2 package sources are available from
-<https://packages.msys2.org/>; HTSlib's Windows build is pinned in
-`scripts/build-windows.sh`.
+<https://packages.msys2.org/>; the static Windows builds of HTSlib and LibYAML
+are pinned in `scripts/build-windows.sh`.
 
 ## IGV.js
 

@@ -3,11 +3,37 @@ set -euo pipefail
 
 [[ ${MSYSTEM:-} == UCRT64 ]] || { echo 'Run this script in MSYS2 UCRT64.' >&2; exit 1; }
 mingw_prefix=${MINGW_PREFIX:?MSYS2 must set MINGW_PREFIX}
-# Pin the native library as well as the Crystal shards. Local inputs only: no
+# Pin the native libraries as well as the Crystal shards. Local inputs only: no
 # libcurl and no remote-reference fetching in the Windows distribution.
 htslib_version=1.24
 htslib_dir="$PWD/build/htslib-$htslib_version"
+libyaml_version=0.2.7
+libyaml_dir="$PWD/build/libyaml-$libyaml_version"
+libyaml_build_dir="$libyaml_dir/build-autotools"
+libyaml_archive_dir="$libyaml_build_dir/src/.libs"
 mkdir -p build bin
+
+# MSYS2 ships a DLL import library, not libyaml.a. Build the static archive
+# with the same Autotools toolchain as HTSlib.
+if [[ ! -d $libyaml_dir ]]; then
+  git clone --depth 1 --branch "$libyaml_version" \
+    https://github.com/yaml/libyaml.git "$libyaml_dir"
+fi
+(
+  cd "$libyaml_dir"
+  ./bootstrap
+)
+mkdir -p "$libyaml_build_dir"
+(
+  cd "$libyaml_build_dir"
+  CC=gcc "$libyaml_dir/configure" --disable-shared --enable-static
+  make -j2 -C src libyaml.la
+)
+if [[ ! -f $libyaml_archive_dir/libyaml.a ]]; then
+  printf 'Missing static libyaml archive: %s\n' "$libyaml_archive_dir/libyaml.a" >&2
+  exit 1
+fi
+
 if [[ ! -d $htslib_dir ]]; then
   git clone --depth 1 --branch "$htslib_version" --recurse-submodules \
     https://github.com/samtools/htslib.git "$htslib_dir"
@@ -19,8 +45,9 @@ fi
   make -j2 libhts.a
 )
 htslib_native=$(cygpath -m "$htslib_dir")
+libyaml_native=$(cygpath -m "$libyaml_archive_dir")
 mingw_native=$(cygpath -m "$mingw_prefix/lib")
-pkgconfig_dir="$PWD/build/htslib-pkgconfig"
+pkgconfig_dir="$PWD/build/native-pkgconfig"
 mkdir -p "$pkgconfig_dir"
 cat > "$pkgconfig_dir/htslib.pc" <<EOF
 Name: htslib
@@ -28,6 +55,12 @@ Description: Local-only static HTSlib for d4-plot
 Version: $htslib_version
 Cflags: -I"$htslib_native"
 Libs: -L"$htslib_native" -lhts
+EOF
+cat > "$pkgconfig_dir/yaml-0.1.pc" <<EOF
+Name: LibYAML
+Description: Static LibYAML for d4-plot
+Version: $libyaml_version
+Libs: -L"$libyaml_native" -l:libyaml.a
 EOF
 export PKG_CONFIG_PATH="$pkgconfig_dir:${PKG_CONFIG_PATH:-}"
 export PKG_CONFIG_DISABLE_UNINSTALLED=1
@@ -59,6 +92,8 @@ bash scripts/collect-licenses.sh "$licenses"
 mkdir -p "$licenses/htslib"
 cp "$htslib_dir/LICENSE" "$licenses/htslib/"
 cp "$htslib_dir/htscodecs/LICENSE.md" "$licenses/htslib/htscodecs-LICENSE.md"
+mkdir -p "$licenses/libyaml"
+cp "$libyaml_dir/License" "$licenses/libyaml/LICENSE"
 mkdir -p "$licenses/msys2"
 cp -R "$mingw_prefix/share/licenses/." "$licenses/msys2/"
 pacman -Q > "$licenses/msys2-packages.txt"
