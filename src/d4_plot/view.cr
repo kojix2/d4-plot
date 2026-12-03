@@ -2,8 +2,25 @@ require "./data_sampler"
 
 module D4Plot
   module DisplayFormat
+    private BASE_UNITS = [{1_000, "kb"}, {1_000_000, "Mb"}, {1_000_000_000, "Gb"}]
+
     def self.position(value : Int) : String
       value.to_s.reverse.gsub(/(\d{3})(?=\d)/, "\\1,").reverse
+    end
+
+    def self.base_span(length : Int) : String
+      exact = D4Plot.t("plot.bases", number: position(length))
+      index = BASE_UNITS.rindex { |divisor, _| length >= divisor }
+      return exact unless index
+
+      divisor, unit = BASE_UNITS[index]
+      amount = (length / divisor).round(2)
+      if amount == 1_000 && (larger = BASE_UNITS[index + 1]?)
+        _, unit = larger
+        amount = 1.0
+      end
+      number = ("%.2f" % amount).rstrip('0').rstrip('.')
+      "#{exact} (#{number} #{unit})"
     end
 
     def self.value(value : Float64) : String

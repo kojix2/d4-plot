@@ -7,6 +7,29 @@ private def chromosomes
   {"chr1" => 1_000_000_u32}
 end
 
+describe D4Plot::DisplayFormat do
+  it "retains exact base counts and adds readable units only for larger spans" do
+    D4Plot::DisplayFormat.base_span(999_u32).should eq("999 bp")
+    D4Plot::DisplayFormat.base_span(1_000_u32).should eq("1,000 bp (1 kb)")
+    D4Plot::DisplayFormat.base_span(12_346_u32).should eq("12,346 bp (12.35 kb)")
+    D4Plot::DisplayFormat.base_span(1_234_567_u32).should eq("1,234,567 bp (1.23 Mb)")
+    D4Plot::DisplayFormat.base_span(2_500_000_000_u32).should eq("2,500,000,000 bp (2.5 Gb)")
+  end
+
+  it "uses the next unit when rounding reaches 1,000" do
+    D4Plot::DisplayFormat.base_span(999_999_u32).should eq("999,999 bp (1 Mb)")
+    D4Plot::DisplayFormat.base_span(999_999_999_u32).should eq("999,999,999 bp (1 Gb)")
+  end
+
+  it "shows both units once in the localized status bar and tooltip" do
+    I18n.with_locale("ja") do
+      bases = D4Plot::DisplayFormat.base_span(50_000_u32)
+      D4Plot.t("app.view_summary", bases: bases, tracks: 2).should eq("50,000 bp (50 kb) · 2 トラック")
+      D4Plot.t("app.view_status", bases: bases, tracks: 2, failed: 0, elapsed: 10).should start_with("50,000 bp (50 kb) | ")
+    end
+  end
+end
+
 describe D4Plot::Region do
   it "accepts pasted coordinates, a single base, and a whole chromosome" do
     D4Plot::Region.resolve(" chr1:1,234 - 5,678 ", chromosomes).should eq(D4Plot::Region.new("chr1", 1234_u32, 5678_u32))
