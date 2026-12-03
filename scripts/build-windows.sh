@@ -62,6 +62,18 @@ Description: Static LibYAML for d4-plot
 Version: $libyaml_version
 Libs: -L"$libyaml_native" -l:libyaml.a
 EOF
+# Crystal's Windows bindings look up ssl and crypto, while MSYS2 calls
+# those pkg-config modules libssl and libcrypto. Use the package metadata so
+# the static archives are followed by their system libraries (e.g. bcrypt).
+for component in ssl crypto; do
+  openssl_version=$(pkg-config --modversion "lib$component")
+  cat > "$pkgconfig_dir/$component.pc" <<EOF
+Name: OpenSSL $component
+Description: Alias for Crystal's Windows OpenSSL bindings
+Version: $openssl_version
+Requires: lib$component
+EOF
+done
 export PKG_CONFIG_PATH="$pkgconfig_dir:${PKG_CONFIG_PATH:-}"
 export PKG_CONFIG_DISABLE_UNINSTALLED=1
 static_libs=("-L$htslib_native" "-L$mingw_native" -Wl,--start-group -l:libhts.a)
