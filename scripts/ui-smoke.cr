@@ -9,7 +9,7 @@ require "xml"
   @[Link("objc")]
   lib SmokeObjC
     fun sel_registerName(name : UInt8*) : Void*
-    fun window_number = objc_msgSend(receiver : Void*, selector : Void*) : Int64
+    fun send_word = objc_msgSend(receiver : Void*, selector : Void*) : Int64
     fun object_getClass(object : Void*) : Void*
     fun class_getMethodImplementation(klass : Void*, selector : Void*) : Void*
   end
@@ -61,7 +61,7 @@ module UiSmoke
   def self.capture(window : UIng::Window, directory : String?, name : String)
     return unless directory
     {% if flag?(:darwin) %}
-      id = SmokeObjC.window_number(window.handle, SmokeObjC.sel_registerName("windowNumber"))
+      id = SmokeObjC.send_word(window.handle, SmokeObjC.sel_registerName("windowNumber"))
       raise "No native window ID" unless id > 0
       # -l is a window-specific acquisition, not a desktop capture plus crop.
       # Do not yield a native AppKit callback to Crystal's migratable default
@@ -486,8 +486,59 @@ class D4Plot::App
       UiSmoke.check(smoke_scroll(x, y, 1.0), "Wheel zoom out was not consumed")
     when 23
       UiSmoke.check(@completed_region == Region.new("chr1", 6_u32, 15_u32), "Wheel zoom out did not restore the range around the pointer")
+      smoke_drag_cursor(x, y)
     end
     true
+  end
+
+  private def smoke_drag_cursor(x, y)
+    event = UIng::LibUI::AreaMouseEvent.new(x: x, y: y, down: 1, count: 1)
+    mouse_event(event)
+    UiSmoke.check(!@drag_cursor.active?, "A mouse press alone changed the cursor")
+    event.down = 0
+    event.held1_to64 = 1_u64
+    event.x = x + 2
+    mouse_event(event)
+    UiSmoke.check(!@drag_cursor.active?, "A motion below the drag threshold changed the cursor")
+    event.x = x + 10
+    mouse_event(event)
+    UiSmoke.check(!@renderer.preview_region.nil?, "A pan did not produce a preview")
+    smoke_check_native_cursor("closedHandCursor")
+    # Returning to the start should keep the drag cursor until release,
+    # but must not trigger a view load.
+    event.x = x
+    mouse_event(event)
+    smoke_check_native_cursor("closedHandCursor")
+    event.up = 1
+    event.held1_to64 = 0_u64
+    mouse_event(event)
+    UiSmoke.check(@drag.nil? && !@drag_cursor.active?, "Release did not clear the pan cursor")
+    smoke_check_native_cursor("arrowCursor")
+
+    event.down = 1
+    event.up = 0
+    event.modifiers = UIng::Area::Modifiers::Shift
+    mouse_event(event)
+    event.down = 0
+    event.held1_to64 = 1_u64
+    event.x = x + 10
+    mouse_event(event)
+    UiSmoke.check(!@renderer.selection.nil?, "Shift-drag did not preview a selection")
+    smoke_check_native_cursor("crosshairCursor")
+    key = UIng::LibUI::AreaKeyEvent.new(ext_key: UIng::Area::ExtKey::Escape)
+    handler = @handler.to_unsafe
+    handler.value.key_event.call(handler, @area.to_unsafe, pointerof(key))
+    UiSmoke.check(@drag.nil? && !@drag_cursor.active?, "Escape did not clear the selection cursor")
+    smoke_check_native_cursor("arrowCursor")
+  end
+
+  private def smoke_check_native_cursor(name : String)
+    {% if flag?(:darwin) %}
+      klass = LibDragCursorObjC.objc_getClass("NSCursor")
+      current = SmokeObjC.send_word(klass, SmokeObjC.sel_registerName("currentCursor"))
+      expected = SmokeObjC.send_word(klass, SmokeObjC.sel_registerName(name))
+      UiSmoke.check(current == expected, "Expected the native #{name} during the drag cursor test")
+    {% end %}
   end
 
   private def smoke_io_stress_step(step, fixtures)

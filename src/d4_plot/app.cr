@@ -18,10 +18,14 @@ require "./bigwig_export"
 require "./svg_export"
 require "./igv_web_server"
 require "./public_genes"
+require "./drag_cursor"
 
 module D4Plot
   class App
     PROGRAM_NAME = "D4 Plot Viewer"
+
+    private MIN_DRAG_DISTANCE = 4.0
+
     @window : UIng::Window
     @area : UIng::Area
     @handler = UIng::Area::Handler.new
@@ -75,6 +79,7 @@ module D4Plot
     @loading = false
     @closed = false
     @drag : Tuple(Float64, Region, Bool)?
+    @drag_cursor = DragCursor.new
     @last_wheel_zoom : Time::Instant?
     @track_list : TrackList
     @track_panel = UIng::Box.new(:vertical, padded: true)
@@ -1221,7 +1226,11 @@ module D4Plot
       elsif event.up == 1 || event.up == 3
         finish_drag(fraction, layout)
       elsif drag = @drag
-        preview_drag(drag, fraction)
+        if (event.held1_to64 & 0b101_u64) == 0
+          clear_drag
+        else
+          preview_drag(drag, fraction, layout)
+        end
       end
       @area.queue_redraw_all
     end
@@ -1252,7 +1261,10 @@ module D4Plot
       start_mouse_action(event, region, layout, fraction, inside)
     end
 
-    private def preview_drag(drag : Tuple(Float64, Region, Bool), fraction : Float64)
+    private def preview_drag(drag : Tuple(Float64, Region, Bool), fraction : Float64, layout : PlotGeometry)
+      if @drag_cursor.active? || (fraction - drag[0]).abs * layout.width >= MIN_DRAG_DISTANCE
+        @drag_cursor.show(drag[2])
+      end
       if drag[2]
         @renderer.selection = {drag[0], fraction}
         show_inspection(D4Plot.t("app.release_selection"))
@@ -1274,6 +1286,7 @@ module D4Plot
         if event.count == 2
           zoom(event.down == 3 ? 0.5 : 2.0, fraction)
         else
+          @drag_cursor.reset
           @drag = {fraction, region, event.down == 3 || event.modifiers.shift?}
         end
       end
@@ -1283,7 +1296,7 @@ module D4Plot
       drag = @drag
       return unless drag
       start, region, selecting = drag
-      if (fraction - start).abs * layout.width < 4
+      if (fraction - start).abs * layout.width < MIN_DRAG_DISTANCE
         clear_drag
         return
       end
@@ -1302,6 +1315,7 @@ module D4Plot
 
     private def clear_drag(preview_region : Region? = nil)
       @drag = nil
+      @drag_cursor.reset
       @renderer.selection = nil
       @renderer.preview_region = preview_region
       @renderer.overview_preview_region = nil
@@ -1423,6 +1437,7 @@ module D4Plot
     private def shutdown
       return if @closed
       @closed = true
+      @drag_cursor.reset
       Log.info { "ui.stopping" }
       @igv_web_server.try(&.close)
       @background_io.close
