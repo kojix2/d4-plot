@@ -65,7 +65,7 @@ module D4Plot
       proxy = ProxyEnvironment.proxy_for(uri) if tls
       peer = (proxy.try(&.host) || host).lchop('[').rchop(']')
 
-      Socket::Addrinfo.tcp(peer, proxy.try(&.port) || port, timeout: CONNECT_TIMEOUT.total_seconds) do |address|
+      Socket::Addrinfo.tcp(peer, proxy.try(&.port) || port, timeout: CONNECT_TIMEOUT) do |address|
         cancellation.check!
         socket = TCPSocket.new(address.family)
         begin
