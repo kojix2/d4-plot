@@ -4,6 +4,7 @@ require "./region"
 
 module D4Plot
   class PublicTrackRequest
+    getter cancellation = AnnotationHTTP::Cancellation.new
     getter id : Int32
     getter source : String
     getter genome : String
@@ -35,14 +36,15 @@ module D4Plot
     @mutex = Thread::Mutex.new
     @wake = Thread::ConditionVariable.new
     @pending : PublicTrackRequest?
+    @active : PublicTrackRequest?
     @result : PublicTrackResult(T)?
     @closed = false
-    @generation = Atomic(Int32).new(0)
+    @next_id = 0
     @context : Fiber::ExecutionContext::Concurrent
     @finished = WaitGroup.new(1)
     @worker_error : Exception?
 
-    def initialize(@get : AnnotationHTTP::Getter = ->AnnotationHTTP.get(URI, String))
+    def initialize(@get : AnnotationHTTP::RequestGetter = ->AnnotationHTTP.get(URI, String, AnnotationHTTP::Cancellation))
       # Crystal 1.22's isolated event loop crashes while reading HTTPS sockets.
       # Use the same concurrent context as BackgroundIO for network requests.
       @context = Fiber::ExecutionContext::Concurrent.new("d4-plot-public-annotation")
@@ -56,14 +58,14 @@ module D4Plot
     end
 
     def submit(source : String, genome : String, region : Region, limit : Int32) : Int32
-      id = @generation.add(1) + 1
       @mutex.synchronize do
         raise D4Plot.t("errors.viewer_closed") if @closed
-        @pending = PublicTrackRequest.new(id, source, genome, region, limit)
-        @result = nil
+        discard_requests
+        @next_id += 1
+        @pending = PublicTrackRequest.new(@next_id, source, genome, region, limit)
         @wake.signal
+        @next_id
       end
-      id
     end
 
     def poll : PublicTrackResult(T)?
@@ -75,16 +77,21 @@ module D4Plot
     end
 
     def cancel : Nil
-      @generation.add(1)
-      @mutex.synchronize { @pending = @result = nil }
+      @mutex.synchronize { discard_requests }
     end
 
     def close : Nil
-      cancel
       @mutex.synchronize do
         @closed = true
+        discard_requests
         @wake.signal
       end
+    end
+
+    # Called under @mutex so selecting a request and cancelling it are ordered.
+    private def discard_requests : Nil
+      @active.try(&.cancellation.cancel)
+      @pending = @result = nil
     end
 
     def wait : Nil
@@ -96,24 +103,34 @@ module D4Plot
 
     private def work : Nil
       while request = next_request
-        next unless request.id == @generation.get
-        track = fetch_track(request)
+        track = load(request)
         @mutex.synchronize do
-          @result = PublicTrackResult(T).new(request, track) unless @closed || request.id != @generation.get
+          @active = nil
+          if track && !request.cancellation.cancelled?
+            @result = PublicTrackResult(T).new(request, track)
+          end
         end
       end
     end
 
-    protected abstract def fetch_track(request : PublicTrackRequest) : T
+    private def load(request : PublicTrackRequest) : T?
+      request.cancellation.check!
+      get = ->(uri : URI, source : String) { @get.call(uri, source, request.cancellation) }
+      fetch_track(request, get)
+    rescue AnnotationHTTP::Cancelled
+      nil
+    end
+
+    protected abstract def fetch_track(request : PublicTrackRequest, get : AnnotationHTTP::Getter) : T
 
     private def next_request : PublicTrackRequest?
       @mutex.synchronize do
         while @pending.nil? && !@closed
           @wake.wait(@mutex)
         end
-        request = @pending
+        @active = @pending
         @pending = nil
-        request
+        @active
       end
     end
   end

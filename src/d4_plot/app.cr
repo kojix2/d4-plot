@@ -98,6 +98,7 @@ module D4Plot
     @interval_loaders = {} of PublicIntervalKind => PublicIntervalLoader
     @interval_tracks = {} of PublicIntervalKind => PublicIntervalTrack
     @interval_requests = {} of PublicIntervalKind => Int32
+    @interval_to_reveal : PublicIntervalKind?
     @public_label = UIng::Label.new("")
     @public_combo = UIng::Combobox.new
     @remove_public = UIng::Button.new(D4Plot.t("annotation.clear_genome"))
@@ -422,6 +423,11 @@ module D4Plot
           @interval_loaders[kind]?.try(&.cancel)
           @interval_requests.delete(kind)
           @interval_tracks.delete(kind)
+          if check.checked?
+            @interval_to_reveal = kind
+          elsif @interval_to_reveal == kind
+            @interval_to_reveal = nil
+          end
           if region = @completed_region
             request_interval(kind, region) unless @loading
           end
@@ -494,6 +500,7 @@ module D4Plot
       @public_genome = index == 0 ? nil : PublicGenes::GENOME_CHOICES[index - 1]?.try(&.[0])
       @gene_loader.cancel
       cancel_intervals
+      @interval_to_reveal = nil
       @updating = true
       @genes_check.checked = true
       @interval_checks.each_value { |check| check.checked = false }
@@ -526,7 +533,16 @@ module D4Plot
       @canvas_width = Math.max(@window.content_size[0] - (sidebar ? 356 : 64), 240)
       annotation_height = AnnotationRenderer.height_for(@annotation)
       annotation_height += AnnotationRenderer::MAX_HEIGHT if @public_genes
-      @area.set_size(@canvas_width, stack_geometry.height(annotation_height + @interval_tracks.size * AnnotationTrackLayout::COMPACT_HEIGHT))
+      stack = stack_geometry
+      @area.set_size(@canvas_width, stack.height(annotation_height + @interval_tracks.size * AnnotationTrackLayout::COMPACT_HEIGHT))
+      # Wait for the lane's result so the scroll area has laid out the row.
+      if (kind = @interval_to_reveal) && !@interval_requests.has_key?(kind) &&
+         (index = visible_intervals.index { |track| track.kind == kind })
+        @interval_to_reveal = nil
+        top = stack.annotation_top + index * AnnotationTrackLayout::COMPACT_HEIGHT
+        top += AnnotationRenderer::MAX_HEIGHT if @public_genes
+        @area.scroll_to(0, top, 1, AnnotationTrackLayout::COMPACT_HEIGHT)
+      end
       @area.queue_redraw_all
     end
 
@@ -608,6 +624,7 @@ module D4Plot
         @public_loading = false
         @gene_loader.cancel
         cancel_intervals
+        @interval_to_reveal = nil
         @updating = true
         @public_combo.selected = 0
         @updating = false

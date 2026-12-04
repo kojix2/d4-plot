@@ -122,9 +122,60 @@ describe D4Plot::PublicGenes do
 end
 
 describe D4Plot::PublicGeneLoader do
+  it "closes a stalled HTTP request before fetching the replacement region" do
+    server = TCPServer.new("127.0.0.1", 0)
+    origin = "http://127.0.0.1:#{server.local_address.port}"
+    reading_first = Channel(Nil).new(1)
+    server_error = Channel(Exception?).new(1)
+    spawn do
+      server.accept do |socket|
+        socket.read_timeout = 4.seconds
+        request = HTTP::Request.from_io(socket).as(HTTP::Request)
+        request.query_params["start"].should eq("0")
+        reading_first.send(nil)
+        # Don't send headers. The client must release the connection itself.
+        socket.read_byte.should be_nil
+      end
+      server.accept do |socket|
+        socket.read_timeout = 4.seconds
+        request = HTTP::Request.from_io(socket).as(HTTP::Request)
+        request.query_params["start"].should eq("10")
+        body = %({"knownGene":[{"txStart":10,"txEnd":20,"name":"NEW"}]})
+        socket << "HTTP/1.1 200 OK\r\nContent-Length: #{body.bytesize}\r\nConnection: close\r\n\r\n" << body
+      end
+      server_error.send(nil)
+    rescue ex
+      server_error.send(ex)
+    end
+
+    get = ->(uri : URI, source : String, cancellation : D4Plot::AnnotationHTTP::Cancellation) {
+      D4Plot::AnnotationHTTP.get(URI.parse(origin + uri.request_target), source, cancellation)
+    }
+    loader = D4Plot::PublicGeneLoader.new(get)
+    begin
+      loader.submit("ucsc", "hg38", D4Plot::Region.new("chr1", 1_u32, 10_u32), 10)
+      select
+      when reading_first.receive
+      when error = server_error.receive
+        raise error || "The first request was never received"
+      when timeout(3.seconds)
+        raise "Timed out waiting for the first HTTP request"
+      end
+      latest = loader.submit("ucsc", "hg38", D4Plot::Region.new("chr1", 11_u32, 20_u32), 10)
+      await_genes(loader, latest).track.genes.first.name.should eq("NEW")
+      if error = server_error.receive
+        raise error
+      end
+    ensure
+      loader.close
+      server.close
+      loader.wait
+    end
+  end
+
   it "fetches the same interval again after a repeat request" do
     calls = Atomic(Int32).new(0)
-    get = ->(_uri : URI, _source : String) {
+    get = ->(_uri : URI, _source : String, _cancellation : D4Plot::AnnotationHTTP::Cancellation) {
       # HTTPS reads crash Crystal 1.22's isolated event loop. Keep network jobs
       # on the concurrent context even when the fetcher is replaced in tests.
       Fiber::ExecutionContext.current.should be_a(Fiber::ExecutionContext::Concurrent)
@@ -147,7 +198,7 @@ describe D4Plot::PublicGeneLoader do
 
   it "keeps only the latest region and converts communication errors to a visible notice" do
     first_started = Atomic(Bool).new(false)
-    get = ->(uri : URI, _source : String) {
+    get = ->(uri : URI, _source : String, _cancellation : D4Plot::AnnotationHTTP::Cancellation) {
       start0 = uri.query_params["start"].to_i
       if start0 == 0
         first_started.set(true)
@@ -181,7 +232,7 @@ describe D4Plot::PublicGeneLoader do
 
   it "discards a stale source response and reports unsupported Ensembl assemblies" do
     started = Atomic(Bool).new(false)
-    get = ->(uri : URI, source : String) {
+    get = ->(uri : URI, source : String, _cancellation : D4Plot::AnnotationHTTP::Cancellation) {
       if source == "UCSC"
         started.set(true)
         sleep 30.milliseconds

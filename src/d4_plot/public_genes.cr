@@ -254,16 +254,18 @@ module D4Plot
       super
     end
 
-    protected def fetch_track(request : PublicTrackRequest) : GeneTrack
+    protected def fetch_track(request : PublicTrackRequest, get : AnnotationHTTP::Getter) : GeneTrack
       if request.region.length > PublicGenes::MAX_REGION_SIZE
         GeneTrack.notice(D4Plot.t("annotation.zoom_in"))
       elsif request.source == "ensembl" && !PublicGenes.ensembl_supported?(request.genome)
         GeneTrack.notice(D4Plot.t("annotation.source_unavailable", genome: request.genome, source: "Ensembl"))
       elsif chromosome = request.source == "ucsc" ? UCSCAnnotations.chromosome(request.region.chromosome, request.genome) : PublicGenes.ensembl_chromosome(request.region.chromosome)
-        PublicGenes.fetch(request.source, request.genome, chromosome, request.region, request.limit, @get)
+        PublicGenes.fetch(request.source, request.genome, chromosome, request.region, request.limit, get)
       else
         GeneTrack.notice(D4Plot.t("annotation.public_chromosome_unsupported", chromosome: request.region.chromosome.inspect))
       end
+    rescue ex : AnnotationHTTP::Cancelled
+      raise ex
     rescue ex
       GeneTrack.notice(D4Plot.t("annotation.public_unavailable", error: ex.message || ex.class.name))
     end

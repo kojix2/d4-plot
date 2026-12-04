@@ -137,12 +137,14 @@ module D4Plot
   end
 
   class PublicIntervalLoader < PublicTrackLoader(PublicIntervalTrack)
-    def initialize(@kind : PublicIntervalKind, get : AnnotationHTTP::Getter = ->AnnotationHTTP.get(URI, String))
+    def initialize(@kind : PublicIntervalKind, get : AnnotationHTTP::RequestGetter = ->AnnotationHTTP.get(URI, String, AnnotationHTTP::Cancellation))
       super(get)
     end
 
-    protected def fetch_track(request : PublicTrackRequest) : PublicIntervalTrack
-      PublicIntervalTrack.fetch(@kind, request.genome, request.region, request.limit, @get)
+    protected def fetch_track(request : PublicTrackRequest, get : AnnotationHTTP::Getter) : PublicIntervalTrack
+      PublicIntervalTrack.fetch(@kind, request.genome, request.region, request.limit, get)
+    rescue ex : AnnotationHTTP::Cancelled
+      raise ex
     rescue ex
       PublicIntervalTrack.new(@kind, notice: "#{D4Plot.t("annotation.unavailable")} · #{ex.message || ex.class.name}")
     end
