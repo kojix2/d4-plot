@@ -157,7 +157,7 @@ end
 
 class D4Plot::SettingsWindow
   def smoke_apply_axis_units
-    @x_axis_units.selected = 1
+    @x_axis_units.selected = @x_axis_units.selected == 0 ? 1 : 0
     apply_settings
   end
 
@@ -412,8 +412,9 @@ class D4Plot::App
     save_view_preferences
     open_settings
     request_id = @request_id
+    previous_axis_units = @settings.x_axis_scaled_units?
     smoke_settings_window.smoke_apply_axis_units
-    UiSmoke.check(@settings.x_axis_scaled_units? && @request_id == request_id, "Changing X-axis units did not apply without reloading data")
+    UiSmoke.check(@settings.x_axis_scaled_units? != previous_axis_units && @request_id == request_id, "Changing X-axis units did not apply without reloading data")
     smoke_settings_window.smoke_apply
     true
   end
@@ -422,12 +423,13 @@ class D4Plot::App
     return false if @loading
     path = @preferences.path
     expected_color = @settings.plot_color
+    expected_axis_units = @settings.x_axis_scaled_units?
     return false unless smoke_io do
                           saved = Preferences.load(path)
                           UiSmoke.check(saved.height_index == 0 && saved.shared_y?, "Layout preferences did not persist")
                           UiSmoke.check(saved.settings.point_count == 512 && saved.settings.plot_color == expected_color, "Display settings did not persist")
                           UiSmoke.check(saved.settings.toolbar_display_mode.icon_only?, "Toolbar preference did not persist")
-                          UiSmoke.check(saved.settings.x_axis_scaled_units?, "X-axis units did not persist")
+                          UiSmoke.check(saved.settings.x_axis_scaled_units? == expected_axis_units, "X-axis units did not persist")
                           FileUtils.cp(File.join(fixtures, "output.d4"), File.join(fixtures, "slow.d4"))
                         end
     smoke_settings_window.smoke_capture(directory)

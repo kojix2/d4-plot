@@ -27,7 +27,7 @@ module D4Plot
       @plot_color = {0.16, 0.42, 0.58, 1.0}
       @use_sum_index = true
       @show_axis_ticks = true
-      @x_axis_scaled_units = false
+      @x_axis_scaled_units = true
       @y_axis_from_zero = true
       @y_min = nil
       @y_max = nil

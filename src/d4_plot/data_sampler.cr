@@ -33,7 +33,7 @@ module D4Plot
 
   class DataSampler
     Log                         = D4Plot::Log.for("sampler")
-    DEFAULT_POINT_COUNT         =        256
+    DEFAULT_POINT_COUNT         =      1_024
     MIN_INDEX_BIN_SIZE          = 65_536_i64
     DEFAULT_MAX_STREAMING_BASES = 64_i64 * 1024 * 1024
     DISPLAY_SAMPLE_BASES        = 8_i64 * 1024 * 1024
