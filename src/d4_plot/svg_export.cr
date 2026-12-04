@@ -194,7 +194,21 @@ module D4Plot
       @intervals.each do |track|
         layout = AnnotationTrackLayout.new(track, @region, plot.left, top, plot.width)
         line(io, plot.left, top, plot.left + plot.width, top, "#c7ccd1")
-        label(io, track.kind.title, plot.left, top + 4, plot.width)
+        # SVG uses the reader's sans-serif font. Allow extra space for wide glyphs.
+        measure = ->(text : String) { text.each_char.sum(0.0) { |c| c.ascii? ? 7.0 : 12.0 } }
+        id = "header-#{track.kind.table}"
+        clip(io, id, plot.left, top, plot.width, AnnotationRenderer::HEADER_HEIGHT)
+        io << %(<g clip-path="url(##{id})">)
+        title = track.kind.title
+        label(io, title, plot.left, top + 1, plot.width)
+        layout.each_legend_label(measure.call(title), measure) do |x, text, color|
+          if color
+            rect(io, x, top + 5, 8, 8, "#%06x" % color)
+            x += 12
+          end
+          label(io, text, x, top + 1, plot.width)
+        end
+        io << "</g>\n"
         if notice = track.notice
           label(io, notice, plot.left, top + 21, plot.width, :center, color: "#73787f")
         else

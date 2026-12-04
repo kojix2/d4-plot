@@ -100,7 +100,7 @@ module D4Plot
     @interval_requests = {} of PublicIntervalKind => Int32
     @public_label = UIng::Label.new("")
     @public_combo = UIng::Combobox.new
-    @remove_public = UIng::Button.new(D4Plot.t("app.remove"))
+    @remove_public = UIng::Button.new(D4Plot.t("annotation.clear_genome"))
     @remove_annotation = UIng::Button.new(D4Plot.t("app.remove"))
     @status = UIng::Label.new(D4Plot.t("app.status_ready"))
     @inspection = UIng::Label.new(D4Plot.t("app.inspection_short"))

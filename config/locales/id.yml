@@ -227,6 +227,7 @@ id:
     regulatory: "Elemen pengatur"
     repeats: "Sekuens berulang"
     interval_zoom: "Perbesar untuk menampilkan anotasi ini"
+    clear_genome: "Batalkan pilihan genom publik"
     public_genome: "Genom publik"
     none: "Tidak ada"
     public_title: "Gen publik · %{genome} (%{source})"

@@ -227,6 +227,7 @@ en:
     regulatory: "Regulatory elements"
     repeats: "Repeats"
     interval_zoom: "Zoom in to show these annotations"
+    clear_genome: "Clear public genome"
     public_genome: "Public genome"
     none: "None"
     public_title: "Public genes · %{genome} (%{source})"

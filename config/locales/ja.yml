@@ -227,6 +227,7 @@ ja:
     regulatory: "制御エレメント"
     repeats: "反復配列"
     interval_zoom: "拡大すると表示できます"
+    clear_genome: "公開ゲノムを解除"
     public_genome: "公開ゲノム"
     none: "なし"
     public_title: "公開遺伝子 · %{genome} (%{source})"

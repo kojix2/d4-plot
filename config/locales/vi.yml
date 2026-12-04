@@ -227,6 +227,7 @@ vi:
     regulatory: "Yếu tố điều hòa"
     repeats: "Trình tự lặp"
     interval_zoom: "Phóng to để xem các chú giải này"
+    clear_genome: "Bỏ chọn bộ gen công khai"
     public_genome: "Bộ gen công khai"
     none: "Không có"
     public_title: "Gen công khai · %{genome} (%{source})"

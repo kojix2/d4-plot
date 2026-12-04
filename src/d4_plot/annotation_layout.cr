@@ -51,7 +51,10 @@ module D4Plot
       end
     end
 
-    record Hover, layout : AnnotationTrackLayout, items : Array(Item)
+    record Hover, layout : AnnotationTrackLayout, items : Array(Item), x : Float64
+
+    record LegendEntry, label : String, color : Int32
+    getter legend = [] of LegendEntry
 
     getter track : Track, left : Float64, top : Float64, width : Float64
     getter items = [] of Item
@@ -63,10 +66,15 @@ module D4Plot
       lanes = AnnotationLaneAllocator.new(((HEIGHT - HEADER_HEIGHT) / LANE).floor.to_i - 1)
       case track = @track
       when PublicIntervalTrack
+        classes = Set(LegendEntry).new
         track.intervals.each do |feature|
           next unless feature.chromosome == @region.chromosome && feature.start1 <= @region.end1 && feature.end1 >= @region.start1
-          @items << Item.new(feature, x_for(feature.start1.to_i64 - 1), x_for(feature.end1.to_i64), @top + 30.0)
+          @items << Item.new(feature, x_for(feature.start1.to_i64 - 1), x_for(feature.end1.to_i64), @top + 36.0)
+          if label = feature.legend_class.try(&.presence)
+            classes << LegendEntry.new(label, feature.color)
+          end
         end
+        @legend = classes.to_a.sort_by { |entry| {entry.label, entry.color} }
       when GeneTrack
         track.genes.sort_by { |gene| {gene.start1, gene.end1} }.each { |gene| add(gene, lanes) }
       when AnnotationTrack
@@ -76,6 +84,26 @@ module D4Plot
 
     def height
       @track.is_a?(PublicIntervalTrack) ? COMPACT_HEIGHT : HEIGHT
+    end
+
+    # Fit complete swatch/label pairs on one line. Native and SVG renderers
+    # supply their own font metrics. Reserve room for the remaining count.
+    def each_legend_label(title_width : Float64, measure : Proc(String, Float64), &)
+      x = @left + title_width + 16.0
+      right = @left + @width
+      @legend.each_with_index do |entry, i|
+        remaining = @legend.size - i - 1
+        label_width = measure.call(entry.label)
+        next_x = x + 12.0 + label_width + 12.0
+        reserve = remaining > 0 ? 12.0 + measure.call("+#{remaining}") : 0.0
+        if next_x - 12.0 + reserve > right
+          count = "+#{remaining + 1}"
+          yield x, count, nil if x + measure.call(count) <= right
+          break
+        end
+        yield x, entry.label, entry.color
+        x = next_x
+      end
     end
 
     def matches?(track : Track, region : Region, left : Float64, top : Float64, width : Float64) : Bool
@@ -100,7 +128,7 @@ module D4Plot
         end
       end
       targets = exact.empty? ? nearby : exact
-      Hover.new(self, targets) unless targets.empty?
+      Hover.new(self, targets, x) unless targets.empty?
     end
 
     private def add(feature : AnnotationFeature | GeneModel, lanes : AnnotationLaneAllocator) : Nil

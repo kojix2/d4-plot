@@ -227,6 +227,7 @@ ru:
     regulatory: "Регуляторные элементы"
     repeats: "Повторы"
     interval_zoom: "Увеличьте масштаб для показа аннотаций"
+    clear_genome: "Снять выбор публичного генома"
     public_genome: "Общедоступный геном"
     none: "Нет"
     public_title: "Общедоступные гены · %{genome} (%{source})"

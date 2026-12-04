@@ -227,6 +227,7 @@ zh:
     regulatory: "调控元件"
     repeats: "重复序列"
     interval_zoom: "放大以显示这些注释"
+    clear_genome: "取消选择公共基因组"
     public_genome: "公共基因组"
     none: "无"
     public_title: "公共基因 · %{genome} (%{source})"

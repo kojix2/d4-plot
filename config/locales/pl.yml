@@ -227,6 +227,7 @@ pl:
     regulatory: "Elementy regulatorowe"
     repeats: "Powtórzenia"
     interval_zoom: "Powiększ, aby wyświetlić te adnotacje"
+    clear_genome: "Odznacz publiczny genom"
     public_genome: "Publiczny genom"
     none: "Brak"
     public_title: "Publiczne geny · %{genome} (%{source})"

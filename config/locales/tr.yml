@@ -227,6 +227,7 @@ tr:
     regulatory: "Düzenleyici öğeler"
     repeats: "Tekrar dizileri"
     interval_zoom: "Bu ek açıklamaları görmek için yakınlaştırın"
+    clear_genome: "Açık genom seçimini kaldır"
     public_genome: "Herkese açık genom"
     none: "Yok"
     public_title: "Herkese açık genler · %{genome} (%{source})"

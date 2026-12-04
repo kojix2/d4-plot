@@ -16,16 +16,22 @@ module D4Plot
     def draw(ctx, layout : AnnotationTrackLayout, title : String, hover : AnnotationTrackLayout::Hover?)
       plot_left, top, plot_width = layout.left, layout.top, layout.width
       draw_axis(ctx, plot_left, top, plot_width)
-      draw_label(ctx, title, plot_left, top + 4.0, plot_width)
       ctx.save
       ctx.clip_path { |path| path.add_rectangle(plot_left, top, plot_width, layout.height) }
+      compact = layout.track.is_a?(PublicIntervalTrack)
+      if compact
+        draw_interval_header(ctx, layout, title)
+      else
+        draw_label(ctx, title, plot_left, top + 4.0, plot_width)
+      end
       if notice = layout.track.notice
         draw_notice(ctx, notice, plot_left, top + (layout.track.is_a?(PublicIntervalTrack) ? 21.0 : HEADER_HEIGHT + 12.0), plot_width)
         ctx.restore
         return
       end
 
-      if hover && hover.layout.same?(layout)
+      hover = nil unless hover.try(&.layout.same?(layout))
+      if hover && !compact
         hover.items.each do |item|
           width = Math.max(7.0, item.right - item.left + 4.0)
           draw_box(ctx, (item.left + item.right - width) / 2, item.y - 6, width, 12.0, 0.18, 0.53, 0.84, alpha: 0.26)
@@ -34,17 +40,82 @@ module D4Plot
       layout.items.each do |item|
         case feature = item.feature
         when PublicInterval
-          color = feature.color
-          draw_box(ctx, item.left, item.y - 4, Math.max(1.0, item.right - item.left), 8.0,
-            ((color >> 16) & 255) / 255.0, ((color >> 8) & 255) / 255.0, (color & 255) / 255.0, alpha: 1.0)
+          color_box(ctx, item.left, item.y - 4, Math.max(1.0, item.right - item.left), 8.0, feature.color)
         when GeneModel         then draw_gene(ctx, feature, item, layout)
         when AnnotationFeature then draw_feature(ctx, feature, item)
         end
       end
+      draw_interval_hover(ctx, layout, hover) if compact && hover
       ctx.restore
       if layout.hidden > 0
-        draw_notice(ctx, D4Plot.t("plot.additional_features", number: layout.hidden), plot_left, top + MAX_HEIGHT - 17, plot_width)
+        message = D4Plot.t("plot.additional_features", number: layout.hidden)
+        if text = fit_line(message, plot_width)
+          draw_notice(ctx, text, plot_left, top + MAX_HEIGHT - 17, plot_width)
+        end
       end
+    end
+
+    private def draw_interval_header(ctx, layout, title)
+      title_width = with_line(title) do |line|
+        ctx.draw_text_layout(line, layout.left, layout.top + 1)
+        line.extents[0]
+      end
+      layout.each_legend_label(title_width, ->text_width(String)) do |x, label, color|
+        if color
+          color_box(ctx, x, layout.top + 5, 8, 8, color)
+          x += 12
+        end
+        with_line(label) { |line| ctx.draw_text_layout(line, x, layout.top + 1) }
+      end
+    end
+
+    private def draw_interval_hover(ctx, layout, hover)
+      outline = UIng::Area::Draw::Brush.new(:solid, 0.10, 0.16, 0.20, 1.0)
+      ctx.stroke_path(outline, thickness: 1.5) do |path|
+        hover.items.each do |item|
+          path.add_rectangle(item.left - 1, item.y - 5.5, Math.max(1.0, item.right - item.left) + 2, 11.0)
+        end
+      end
+
+      feature = hover.items.first.feature.as(PublicInterval)
+      text = [feature.name, feature.classification].compact.join(" · ")
+      text += "  +#{hover.items.size - 1}" if hover.items.size > 1
+      caption = fit_line(text, layout.width - 10.0)
+      return unless caption
+      with_line(caption, white: true) do |line|
+        width, height = line.extents
+        width += 10
+        x = (hover.x - width / 2).clamp(layout.left, layout.left + layout.width - width)
+        y = hover.items.first.y - 7 - height - 2
+        draw_box(ctx, x, y, width, height + 2, 0.10, 0.16, 0.20, alpha: 1.0)
+        ctx.draw_text_layout(line, x + 5, y + 1)
+      end
+    end
+
+    private def fit_line(text : String, width : Float64) : String?
+      return text if text_width(text) <= width
+      return if width < text_width("…")
+      first_over = (0..text.size).bsearch { |n| text_width(text[0, n] + "…") > width } || text.size
+      text[0, Math.max(first_over - 1, 0)] + "…"
+    end
+
+    private def with_line(text : String, white : Bool = false, &)
+      UIng::Area::AttributedString.open(text) do |string|
+        shade = white ? 1.0 : 0.15
+        string.set_attribute(UIng::Area::Attribute.new_color(shade, shade, shade, 1.0), 0_u64, text.bytesize.to_u64)
+        UIng::Area::Draw::TextLayout.open(string: string, default_font: label_font, width: Math.max(16.0, text.bytesize * 16.0)) do |line|
+          yield line
+        end
+      end
+    end
+
+    private def text_width(text : String) : Float64
+      with_line(text) { |line| line.extents[0] }
+    end
+
+    private def color_box(ctx, x, y, width, height, color : Int32)
+      draw_box(ctx, x, y, width, height, ((color >> 16) & 255) / 255.0,
+        ((color >> 8) & 255) / 255.0, (color & 255) / 255.0, alpha: 1.0)
     end
 
     private def draw_gene(ctx, gene : GeneModel, item : AnnotationTrackLayout::Item, layout : AnnotationTrackLayout)

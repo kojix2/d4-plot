@@ -48,6 +48,24 @@ describe D4Plot::SvgExport do
     end
   end
 
+  it "exports one legend label per visible repeat class across families" do
+    File.tempfile("d4-plot-repeat-legend", ".svg") do |file|
+      file.close
+      region = D4Plot::Region.new("chr1", 10_u32, 100_u32)
+      repeats = D4Plot::PublicIntervalTrack.new(:repeats, [
+        D4Plot::PublicInterval.new("chr1", 5_u32, 20_u32, "AluY", "SINE / Alu", "+", 0x548482, "SINE"),
+        D4Plot::PublicInterval.new("chr1", 22_u32, 30_u32, "MIR", "SINE / MIR", "-", 0x548482, "SINE"),
+        D4Plot::PublicInterval.new("chr1", 120_u32, 140_u32, "L1", "LINE / L1", "+", 0x596f94, "LINE"),
+      ])
+      D4Plot::SvgExport.new(file.path, [] of String, region, [] of D4Plot::TrackLayer, nil,
+        D4Plot::PlotSettings.new, 200_u32, 800, 220.0, false, nil, intervals: [repeats]).write
+      document = XML.parse(File.read(file.path))
+      labels = document.xpath_nodes("//*[local-name()='text']").map(&.content)
+      labels.count("SINE").should eq(1)
+      labels.should_not contain("LINE")
+    end
+  end
+
   it "exports public genes and local annotations in separate labelled rows" do
     File.tempfile("d4-plot-two-annotations", ".svg") do |file|
       file.close

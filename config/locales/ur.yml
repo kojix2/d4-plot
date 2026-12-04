@@ -227,6 +227,7 @@ ur:
     regulatory: "تنظیمی عناصر"
     repeats: "تکراری سلسلے"
     interval_zoom: "یہ تشریحات دیکھنے کے لیے زوم ان کریں"
+    clear_genome: "عوامی جینوم کا انتخاب ہٹائیں"
     public_genome: "عوامی جینوم"
     none: "کوئی نہیں"
     public_title: "عوامی جینز · %{genome} (%{source})"

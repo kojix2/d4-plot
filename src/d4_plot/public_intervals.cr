@@ -24,7 +24,7 @@ module D4Plot
   end
 
   record PublicInterval, chromosome : String, start1 : UInt32, end1 : UInt32,
-    name : String, classification : String?, strand : String?, color : Int32
+    name : String, classification : String?, strand : String?, color : Int32, legend_class : String?
 
   class PublicIntervalTrack
     getter kind : PublicIntervalKind, intervals : Array(PublicInterval), notice : String?
@@ -60,6 +60,7 @@ module D4Plot
       strand = fields["strand"]?.try(&.as_s?)
       if regulatory
         classification = fields["cCRE_class"]?.try(&.as_s?)
+        legend_class = classification
         # bigBed itemRgb (returned as "reserved") carries ENCODE's class colors.
         rgb = fields["reserved"]?.try(&.as_s?).try(&.split(',').map(&.to_u8?))
         color = if rgb && rgb.size == 3 && rgb.all?
@@ -69,16 +70,19 @@ module D4Plot
                 end
       else
         group = fields["repClass"]?.try(&.as_s?)
+        legend_class = group
         family = fields["repFamily"]?.try(&.as_s?)
         classification = [group, family].compact.uniq.join(" / ").presence
         color = case group
                 when "SINE" then 0x548482
                 when "LINE" then 0x596f94
                 when "LTR"  then 0x827392
+                when "DNA"  then 0xa17550
+                when "RNA"  then 0xa85d78
                 else             0x868b91
                 end
       end
-      PublicInterval.new(chromosome, (first + 1).to_u32, last.to_u32, name, classification, strand, color)
+      PublicInterval.new(chromosome, (first + 1).to_u32, last.to_u32, name, classification, strand, color, legend_class)
     end
   end
 
