@@ -84,6 +84,18 @@ describe D4Plot::PublicGenes do
     gene.exons.should eq([{11_u32, 20_u32}, {31_u32, 40_u32}])
   end
 
+  it "falls back to a complete coordinate pair without mixing UCSC field sets" do
+    body = %({"knownGene":[{"txStart":12,"txEnd":null,"chromStart":"10","chromEnd":"40","extra":{},"name":"GENE1"}]})
+    gene = fetch_ucsc_genes(body, "hg38", "chr1").genes.first
+    {gene.start1, gene.end1}.should eq({11_u32, 40_u32})
+    gene.exons.should be_empty
+
+    body = %({"knownGene":[{"txStart":12,"chromEnd":40,"name":"GENE1"}]})
+    expect_raises(D4Plot::UCSC::ResponseError, "No valid transcript coordinates") do
+      fetch_ucsc_genes(body, "hg38", "chr1")
+    end
+  end
+
   it "reads bigGenePred block coordinates and reports a capped response" do
     body = %({"ncbiRefSeq":[{"chromStart":100,"chromEnd":150,"blockSizes":"10,20,","chromStarts":"0,30,","name":"NM_1","geneName":"NM_1","geneName2":"ABC"}]})
     gene = fetch_ucsc_genes(body, "hs1", "chr2").genes.first

@@ -168,8 +168,9 @@ module D4Plot
 
     private def self.parse_ucsc(data : UCSC::TrackData, genome : String, local_chromosome : String, limit : Int32) : GeneTrack
       return GeneTrack.notice(D4Plot.t("annotation.too_many", limit: limit)) if data.truncated? || data.entries.size > limit
+      return GeneTrack.notice(D4Plot.t("annotation.no_overlap")) if data.entries.empty?
       genes = data.entries.compact_map { |entry| ucsc_gene(entry.as_h, genome, local_chromosome) }
-      return GeneTrack.notice(D4Plot.t("annotation.no_overlap")) if genes.empty?
+      raise UCSC::ResponseError.new("No valid transcript coordinates in UCSC track #{track_for(genome)}") if genes.empty?
       GeneTrack.new(genes)
     end
 
@@ -189,8 +190,15 @@ module D4Plot
     end
 
     private def self.ucsc_interval(fields : Hash(String, JSON::Any)) : Tuple(Int64, Int64)?
-      start0 = integer(fields["txStart"]? || fields["chromStart"]?)
-      end0 = integer(fields["txEnd"]? || fields["chromEnd"]?)
+      # genePred and bigGenePred use different field names. Choose a complete
+      # pair rather than mixing coordinates from the two representations.
+      ucsc_interval(fields["txStart"]?, fields["txEnd"]?) ||
+        ucsc_interval(fields["chromStart"]?, fields["chromEnd"]?)
+    end
+
+    private def self.ucsc_interval(start : JSON::Any?, finish : JSON::Any?) : Tuple(Int64, Int64)?
+      start0 = integer(start)
+      end0 = integer(finish)
       return unless start0 && end0 && start0 >= 0 && end0 > start0 && end0 <= UInt32::MAX
       {start0, end0}
     end
