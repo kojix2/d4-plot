@@ -25,7 +25,7 @@ private def check_bundle(work : String) : Nil
   context = OpenSSL::SSL::Context::Server.new
   context.certificate_chain = File.join(work, "server.pem")
   context.private_key = File.join(work, "server.key")
-  server = HTTP::Server.new { |request| request.response.print(BODY) }
+  server = HTTP::Server.new(&.response.print(BODY))
   port = server.bind_tls(HOST, context).port
   spawn { server.listen }
 
