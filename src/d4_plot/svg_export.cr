@@ -196,7 +196,7 @@ module D4Plot
         line(io, plot.left, top, plot.left + plot.width, top, "#c7ccd1")
         # SVG uses the reader's sans-serif font. Allow extra space for wide glyphs.
         measure = ->(text : String) { text.each_char.sum(0.0) { |c| c.ascii? ? 7.0 : 12.0 } }
-        id = "header-#{track.kind.table}"
+        id = "header-#{track.kind.to_s.downcase}"
         clip(io, id, plot.left, top, plot.width, AnnotationRenderer::HEADER_HEIGHT)
         io << %(<g clip-path="url(##{id})">)
         title = track.kind.title
