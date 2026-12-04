@@ -1,5 +1,8 @@
 require "option_parser"
+require "./d4_plot/macos_bundle"
 require "./d4_plot/serve_cli"
+
+D4Plot::MacOSBundle.configure_ca
 
 # The standalone d4-plot-server target is the GUI-free distribution option.
 # Keep the familiar subcommand on the desktop executable as well, but dispatch

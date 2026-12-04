@@ -16,6 +16,10 @@ use [i18n](https://github.com/crystal-i18n/i18n), and HTTP proxy support uses
 Packaging scripts copy the dependency license texts into a `licenses` directory.
 macOS packages also include license texts from the Homebrew kegs supplying the
 bundled dynamic libraries, including transitive dependencies.
+The macOS bundle's `Contents/Resources/cacert.pem` comes from the
+[Homebrew ca-certificates formula](https://formulae.brew.sh/formula/ca-certificates).
+The [Mozilla CA bundle](https://curl.se/docs/caextract.html) it uses is licensed
+under the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/).
 Windows packages also include licenses for HTSlib/htscodecs and
 [LibYAML](https://github.com/yaml/libyaml), the installed MSYS2 license collection,
 and a package-version inventory.

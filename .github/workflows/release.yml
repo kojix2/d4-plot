@@ -60,7 +60,7 @@ jobs:
       - uses: crystal-lang/install-crystal@v1
         with:
           crystal: latest
-      - run: brew install dylibbundler htslib pkg-config
+      - run: brew install ca-certificates dylibbundler htslib pkg-config
       - run: crystal run scripts/verify_igv.cr
       - run: shards install --frozen
       - run: crystal spec spec

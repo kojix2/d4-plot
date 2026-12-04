@@ -8,6 +8,8 @@
 
 インストールして**D4 Plot**を起動します。リリース版にはCrystalやShardsは不要です。Debianパッケージは依存ライブラリを導入し、Windows/macOS版は同梱します。
 
+macOS版はHTTPS用の公開CA証明書も同梱しているため、利用先にHomebrewは不要です。組織独自のCAが必要なネットワークでは、信頼するCAを含むPEMバンドルを `SSL_CERT_FILE` に指定し、アプリの実行ファイルをターミナルから起動できます。
+
 ## ソースからビルドする
 
 Crystal 1.21以降、Shards、Git、[UIngのネイティブ依存関係](https://kojix2.github.io/uing/books/guide_ja/installation.html)、HTSlib、pkg-configを用意します。

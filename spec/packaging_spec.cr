@@ -22,7 +22,14 @@ require "yaml"
       FileUtils.mkdir_p(File.join(@root, "vendor"))
       File.symlink(File.join(repository, "vendor", "igv"), File.join(@root, "vendor", "igv"))
       %w[bin/d4-plot bin/d4-plot-server assets/d4-plot-256.png].each { |name| write(name, "fixture") }
-      stub("brew", "printf '%s/Cellar\\n' \"$PWD\"")
+      stub("brew", <<-SH)
+      case "$*" in
+        '--prefix ca-certificates') printf '%s/opt/ca-certificates\\n' "$PWD" ;;
+        '--cellar') printf '%s/Cellar\\n' "$PWD" ;;
+        *) exit 1 ;;
+      esac
+      SH
+      write("opt/ca-certificates/share/ca-certificates/cacert.pem", "-----BEGIN CERTIFICATE-----\nfixture\n-----END CERTIFICATE-----\n")
       stub("otool", "printf '%s:\\n' \"$2\"; if [[ -f $2.deps ]]; then cat \"$2.deps\"; fi")
     end
 
@@ -121,6 +128,9 @@ require "yaml"
         result[:status].success?.should be_true
         File.exists?(File.join(sandbox.root, "dist/d4-plot.app/Contents/Resources/obsolete.txt")).should be_false
         File.file?(File.join(sandbox.root, "dist/d4-plot.app/Contents/Resources/licenses/bigwig/LICENSE")).should be_true
+        ca_bundle = File.read(File.join(sandbox.root, "opt/ca-certificates/share/ca-certificates/cacert.pem"))
+        File.read(File.join(sandbox.root, "dist/d4-plot.app/Contents/Resources/cacert.pem")).should eq(ca_bundle)
+        File.read(File.join(sandbox.root, "dist/d4-plot-vtest-macos-arm64.dmg")).should contain("d4-plot.app/Contents/Resources/cacert.pem")
 
         sandbox.write("dist/d4-plot.app/Contents/Resources/keep.txt", "previous app")
         sandbox.write("dist/d4-plot-vtest-macos-arm64.dmg", "previous image")
@@ -129,6 +139,17 @@ require "yaml"
         File.read(File.join(sandbox.root, "dist/d4-plot.app/Contents/Resources/keep.txt")).should eq("previous app")
         File.read(File.join(sandbox.root, "dist/d4-plot-vtest-macos-arm64.dmg")).should eq("previous image")
         Dir.children(File.join(sandbox.root, "build")).should be_empty
+      end
+    end
+
+    it "refuses to package macOS without the public CA bundle" do
+      with_packaging_sandbox do |sandbox|
+        File.delete(File.join(sandbox.root, "opt/ca-certificates/share/ca-certificates/cacert.pem"))
+        sandbox.write("dist/d4-plot-vtest-macos-arm64.dmg", "previous image")
+        result = sandbox.run("package-macos.sh", ["vtest", "arm64"])
+        result[:status].success?.should be_false
+        result[:error].should contain("Missing Homebrew public CA bundle")
+        File.read(File.join(sandbox.root, "dist/d4-plot-vtest-macos-arm64.dmg")).should eq("previous image")
       end
     end
 

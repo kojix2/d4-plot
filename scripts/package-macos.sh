@@ -6,7 +6,7 @@ usage() {
 Usage: scripts/package-macos.sh [TAG [ARCH]]
 
 Package the already-built bin/d4-plot and bin/d4-plot-server executables
-in a macOS DMG.
+in a macOS DMG. Requires Homebrew ca-certificates and dylibbundler.
 TAG defaults to v<version from shard.yml>.
 ARCH defaults to the current Mac's architecture (arm64 or x64).
 
@@ -49,6 +49,14 @@ if [[ -z $arch ]]; then
 fi
 version=${tag#v}
 
+# Use the formula's public CA bundle, not the build machine's merged keychain.
+if ! ca_prefix=$(brew --prefix ca-certificates) ||
+   ! grep -q '^-----BEGIN CERTIFICATE-----$' "$ca_prefix/share/ca-certificates/cacert.pem" 2>/dev/null; then
+  echo "Missing Homebrew public CA bundle. Install ca-certificates with brew." >&2
+  exit 1
+fi
+ca_bundle=$ca_prefix/share/ca-certificates/cacert.pem
+
 mkdir -p build dist
 work=$(mktemp -d "$PWD/build/package-macos.XXXXXX")
 trap 'rm -rf "$work"' EXIT
@@ -61,6 +69,7 @@ mkdir -p "$bundle/Contents/MacOS" "$bundle/Contents/Resources"
 install -m 755 bin/d4-plot "$executable"
 install -m 755 bin/d4-plot-server "$server_executable"
 install -m 644 LICENSE README.md "$bundle/Contents/Resources/"
+install -m 644 "$ca_bundle" "$bundle/Contents/Resources/cacert.pem"
 crystal run scripts/make-icns.cr -- assets/d4-plot.png "$bundle/Contents/Resources/d4-plot.icns"
 bash scripts/collect-licenses.sh "$bundle/Contents/Resources/licenses"
 # Inspect the original paths before dylibbundler rewrites them.

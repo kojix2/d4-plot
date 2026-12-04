@@ -8,6 +8,8 @@ Download the package for your system from [GitHub Releases](https://github.com/k
 
 Install it and start **D4 Plot**. Release packages do not require Crystal or Shards. The Debian package installs declared runtime dependencies; Windows and macOS packages include native libraries.
 
+The macOS app includes public CA certificates for HTTPS, so Homebrew is not required on the machine running the app. When starting the app executable from a terminal, you can set `SSL_CERT_FILE` to use a PEM bundle that includes your organization's trusted CA if your network requires it.
+
 ## Build from source
 
 Install Crystal 1.21+, Shards, Git, [UIng's native dependencies](https://kojix2.github.io/uing/books/guide_en/installation.html), HTSlib, and pkg-config.
