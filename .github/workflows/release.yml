@@ -69,6 +69,9 @@ jobs:
           shards build d4-plot-server --release --no-debug
       - name: Package macOS DMG
         run: bash scripts/package-macos.sh "$GITHUB_REF_NAME" "${{ matrix.arch }}"
+      - name: Test macOS DMG TLS trust
+        timeout-minutes: 5
+        run: bash scripts/check-macos-tls.sh "dist/d4-plot-${GITHUB_REF_NAME}-macos-${{ matrix.arch }}.dmg"
       - uses: actions/upload-artifact@v7
         with:
           name: d4-plot-macos-${{ matrix.arch }}

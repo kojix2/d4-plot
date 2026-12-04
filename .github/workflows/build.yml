@@ -32,9 +32,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes libgtk-3-dev libpango1.0-dev libhts-dev
 
-      - name: macOS alignment dependencies
+      - name: macOS build and packaging dependencies
         if: matrix.os == 'macos'
-        run: brew install htslib pkg-config
+        run: brew install ca-certificates dylibbundler htslib pkg-config
 
       - name: Install shards
         run: shards install --frozen
@@ -46,6 +46,13 @@ jobs:
         run: |
           shards build d4-plot --release
           shards build d4-plot-server --release
+
+      - name: Test macOS DMG TLS trust
+        if: matrix.os == 'macos'
+        timeout-minutes: 5
+        run: |
+          bash scripts/package-macos.sh
+          bash scripts/check-macos-tls.sh dist/*.dmg
 
       - name: Install Linux capture dependencies
         if: matrix.os == 'ubuntu' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
