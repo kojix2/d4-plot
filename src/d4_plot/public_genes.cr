@@ -1,9 +1,8 @@
-require "http/client"
 require "json"
 require "uri"
 require "wait_group"
 require "./annotation"
-require "./proxy_environment"
+require "./ucsc_annotations"
 
 module D4Plot
   class GeneModel
@@ -53,10 +52,9 @@ module D4Plot
       {"ce11", "ce11/WBcel235", "ncbiRefSeq"},
       {"sacCer3", "sacCer3/R64", "ncbiRefSeq"},
     }
-    ENSEMBL_GENOMES    = {"hg38", "hg19", "mm39"}
-    SOURCES            = {"ucsc", "ensembl"}
-    MAX_REGION_SIZE    = 5_000_000_u32
-    MAX_RESPONSE_BYTES = 8 * 1024 * 1024
+    ENSEMBL_GENOMES = {"hg38", "hg19", "mm39"}
+    SOURCES         = {"ucsc", "ensembl"}
+    MAX_REGION_SIZE = 5_000_000_u32
 
     def self.track_for(genome : String) : String
       GENOME_CHOICES.each do |id, _, track|
@@ -65,43 +63,14 @@ module D4Plot
       raise ArgumentError.new("Unknown public genome: #{genome}")
     end
 
-    # The D4 header does not identify an assembly. Only conventional chromosome
-    # spellings are mapped; arbitrary contigs are never silently rewritten.
-    def self.remote_chromosome(name : String, genome : String = "hg38") : String?
-      return name if /\Achr(?:[1-9][0-9]*|X|Y|M)\z/.matches?(name)
-      return "chr#{name}" if /\A(?:[1-9][0-9]*|X|Y)\z/.matches?(name)
-      return "chrM" if {"M", "MT", "chrMT"}.includes?(name)
-      if genome == "dm6"
-        return name if /\Achr(?:2L|2R|3L|3R|4)\z/.matches?(name)
-        return "chr#{name}" if /\A(?:2L|2R|3L|3R|4)\z/.matches?(name)
-      elsif {"ce11", "sacCer3"}.includes?(genome)
-        roman = genome == "ce11" ? "(?:I|II|III|IV|V)" : "(?:I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII|XIII|XIV|XV|XVI)"
-        return name if /\Achr#{roman}\z/.matches?(name)
-        return "chr#{name}" if /\A#{roman}\z/.matches?(name)
-      end
-      nil
-    end
-
     def self.ensembl_chromosome(name : String) : String?
-      chromosome = remote_chromosome(name)
+      chromosome = UCSCAnnotations.chromosome(name)
       return unless chromosome
       chromosome == "chrM" ? "MT" : chromosome.lchop("chr")
     end
 
     def self.validate_source(source : String) : Nil
       raise ArgumentError.new("Unknown public annotation source: #{source}") unless SOURCES.includes?(source)
-    end
-
-    def self.path(genome : String, chromosome : String, region : Region, limit : Int32) : String
-      params = URI::Params.encode({
-        "genome"         => genome,
-        "track"          => track_for(genome),
-        "chrom"          => chromosome,
-        "start"          => region.start0.to_s,
-        "end"            => region.end1.to_s,
-        "maxItemsOutput" => (limit + 1).to_s,
-      })
-      "/getData/track?#{params}"
     end
 
     def self.ensembl_host(genome : String) : String
@@ -119,35 +88,17 @@ module D4Plot
       "/overlap/region/#{species}/#{chromosome}:#{region.start1}-#{region.end1}?feature=gene;feature=transcript;feature=exon;content-type=application/json"
     end
 
-    def self.fetch(source : String, genome : String, chromosome : String, region : Region, limit : Int32) : String
+    def self.fetch(source : String, genome : String, chromosome : String, region : Region, limit : Int32,
+                   get : AnnotationHTTP::Getter) : GeneTrack
       validate_source(source)
-      host, request_path = if source == "ucsc"
-                             {"https://api.genome.ucsc.edu", path(genome, chromosome, region, limit)}
-                           else
-                             {ensembl_host(genome), ensembl_path(genome, chromosome, region)}
-                           end
-      uri = URI.parse(host)
-      client = HTTP::Client.new(uri)
-      client.connect_timeout = 3.seconds
-      client.read_timeout = 10.seconds
-      if proxy = ProxyEnvironment.proxy_for(uri)
-        client.proxy = proxy
-        # http_proxy authenticates CONNECT, but also adds this header to the
-        # tunneled request. Keep proxy credentials away from the origin.
-        client.before_request { |request| request.headers.delete("Proxy-Authorization") }
+      if source == "ucsc"
+        # Request one extra entry so exactly limit entries still fit.
+        data = UCSCAnnotations.fetch(genome, track_for(genome), chromosome, region, limit + 1, get)
+        parse_ucsc(data, genome, region.chromosome, limit)
+      else
+        uri = URI.parse(ensembl_host(genome) + ensembl_path(genome, chromosome, region))
+        parse_ensembl(get.call(uri, "Ensembl"), region.chromosome, limit)
       end
-      client.exec("GET", request_path) do |response|
-        raise "#{source == "ucsc" ? "UCSC" : "Ensembl"} API returned HTTP #{response.status_code}" unless response.success?
-        buffer = IO::Memory.new
-        chunk = Bytes.new(16 * 1024)
-        while (count = response.body_io.read(chunk)) > 0
-          raise "Public annotation response is too large" if buffer.size + count > MAX_RESPONSE_BYTES
-          buffer.write(chunk[0, count])
-        end
-        buffer.to_s
-      end
-    ensure
-      client.try(&.close)
     end
 
     def self.parse_ensembl(body : String, local_chromosome : String, limit : Int32) : GeneTrack
@@ -215,17 +166,9 @@ module D4Plot
       {first, last}
     end
 
-    def self.parse(body : String, genome : String, local_chromosome : String, limit : Int32) : GeneTrack
-      root = JSON.parse(body).as_h
-      raise root["error"].as_s if root["error"]?
-      entries = root[track_for(genome)]?.try(&.as_a?) || raise "UCSC response has no gene track"
-      return GeneTrack.notice(D4Plot.t("annotation.too_many", limit: limit)) if entries.size > limit
-      genes = [] of GeneModel
-      entries.each do |entry|
-        if gene = ucsc_gene(entry.as_h, genome, local_chromosome)
-          genes << gene
-        end
-      end
+    private def self.parse_ucsc(data : UCSC::TrackData, genome : String, local_chromosome : String, limit : Int32) : GeneTrack
+      return GeneTrack.notice(D4Plot.t("annotation.too_many", limit: limit)) if data.truncated? || data.entries.size > limit
+      genes = data.entries.compact_map { |entry| ucsc_gene(entry.as_h, genome, local_chromosome) }
       return GeneTrack.notice(D4Plot.t("annotation.no_overlap")) if genes.empty?
       GeneTrack.new(genes)
     end
@@ -323,8 +266,6 @@ module D4Plot
   end
 
   class PublicGeneLoader
-    alias Fetcher = Proc(String, String, String, Region, Int32, String)
-
     @mutex = Thread::Mutex.new
     @wake = Thread::ConditionVariable.new
     @pending : PublicGeneRequest?
@@ -335,7 +276,7 @@ module D4Plot
     @finished = WaitGroup.new(1)
     @worker_error : Exception?
 
-    def initialize(@fetcher : Fetcher = ->PublicGenes.fetch(String, String, String, Region, Int32))
+    def initialize(@get : AnnotationHTTP::Getter = ->AnnotationHTTP.get(URI, String))
       # Crystal 1.22's isolated event loop crashes while reading HTTPS sockets.
       # Use the same concurrent context as BackgroundIO for network requests.
       @context = Fiber::ExecutionContext::Concurrent.new("d4-plot-public-genes")
@@ -404,13 +345,8 @@ module D4Plot
         GeneTrack.notice(D4Plot.t("annotation.zoom_in"))
       elsif request.source == "ensembl" && !PublicGenes.ensembl_supported?(request.genome)
         GeneTrack.notice(D4Plot.t("annotation.source_unavailable", genome: request.genome, source: "Ensembl"))
-      elsif chromosome = request.source == "ucsc" ? PublicGenes.remote_chromosome(request.region.chromosome, request.genome) : PublicGenes.ensembl_chromosome(request.region.chromosome)
-        body = @fetcher.call(request.source, request.genome, chromosome, request.region, request.limit)
-        if request.source == "ucsc"
-          PublicGenes.parse(body, request.genome, request.region.chromosome, request.limit)
-        else
-          PublicGenes.parse_ensembl(body, request.region.chromosome, request.limit)
-        end
+      elsif chromosome = request.source == "ucsc" ? UCSCAnnotations.chromosome(request.region.chromosome, request.genome) : PublicGenes.ensembl_chromosome(request.region.chromosome)
+        PublicGenes.fetch(request.source, request.genome, chromosome, request.region, request.limit, @get)
       else
         GeneTrack.notice(D4Plot.t("annotation.public_chromosome_unsupported", chromosome: request.region.chromosome.inspect))
       end
