@@ -16,8 +16,7 @@ module D4Plot
     property preview_region : Region? = nil
     property overview_preview_region : Region? = nil
 
-    @public_annotation_layout : AnnotationTrackLayout?
-    @local_annotation_layout : AnnotationTrackLayout?
+    @annotation_layouts = [] of AnnotationTrackLayout
 
     def initialize
       @annotation_renderer = AnnotationRenderer.new
@@ -27,7 +26,7 @@ module D4Plot
     def draw(params, layers : Array(TrackLayer), completed_region : Region?, settings : PlotSettings,
              chromosomes : Hash(String, UInt32), annotation_track : AnnotationTrack?, loading : Bool,
              stack : StackGeometry, shared_y : Bool, selected : Tuple(String, String)?,
-             public_genes : GeneTrack? = nil, public_name : String? = nil)
+             public_genes : GeneTrack? = nil, public_name : String? = nil, intervals = [] of PublicIntervalTrack)
       ctx = params.context
       ctx.fill_path(brush(1.0, 1.0, 1.0)) do |path|
         path.add_rectangle(params.clip_x, params.clip_y, params.clip_width, params.clip_height)
@@ -51,38 +50,45 @@ module D4Plot
       if layers.empty?
         label(ctx, D4Plot.t("plot.all_hidden"), layout.left, 110.0, layout.width, :center)
       end
-      public_layout, local_layout = annotation_layouts(stack, region, annotation_track, public_genes)
-      if public_layout
-        @annotation_renderer.draw(ctx, public_layout,
-          public_name || D4Plot.t("annotation.public_title", genome: "", source: "UCSC"), @annotation_hover)
-      end
-      if local_layout
-        @annotation_renderer.draw(ctx, local_layout, D4Plot.t("annotation.local_title"), @annotation_hover)
+      annotation_layouts(stack, region, annotation_track, public_genes, intervals).each do |track_layout|
+        title = case track = track_layout.track
+                when PublicIntervalTrack then track.kind.title
+                when GeneTrack           then public_name || D4Plot.t("annotation.public_title", genome: "", source: "UCSC")
+                else                          D4Plot.t("annotation.local_title")
+                end
+        @annotation_renderer.draw(ctx, track_layout, title, @annotation_hover)
       end
     end
 
     def annotation_at(x : Float64, y : Float64, stack : StackGeometry, region : Region,
-                      annotation_track : AnnotationTrack?, public_genes : GeneTrack?) : AnnotationTrackLayout::Hover?
+                      annotation_track : AnnotationTrack?, public_genes : GeneTrack?, intervals = [] of PublicIntervalTrack) : AnnotationTrackLayout::Hover?
       return if y < stack.annotation_top
 
-      public_layout, local_layout = annotation_layouts(stack, region, annotation_track, public_genes)
-      public_layout.try(&.hover_at(x, y)) || local_layout.try(&.hover_at(x, y))
+      annotation_layouts(stack, region, annotation_track, public_genes, intervals).each do |layout|
+        if hover = layout.hover_at(x, y)
+          return hover
+        end
+      end
+      nil
     end
 
-    private def annotation_layouts(stack, region, annotation_track, public_genes)
+    private def annotation_layouts(stack, region, annotation_track, public_genes, intervals)
+      tracks = [] of AnnotationTrackLayout::Track
+      tracks << public_genes if public_genes
+      tracks.concat(intervals)
+      tracks << annotation_track if annotation_track
       plot = stack.plot(0)
       top = stack.annotation_top
-      @public_annotation_layout = annotation_layout(@public_annotation_layout, public_genes, region, plot, top)
-      top += AnnotationRenderer::MAX_HEIGHT if public_genes
-      @local_annotation_layout = annotation_layout(@local_annotation_layout, annotation_track, region, plot, top)
-      {@public_annotation_layout, @local_annotation_layout}
-    end
-
-    private def annotation_layout(cached, track, region, plot, top)
-      return unless track
-      return cached if cached && cached.matches?(track, region, plot.left, top, plot.width)
-
-      AnnotationTrackLayout.new(track, region, plot.left, top, plot.width)
+      @annotation_layouts = tracks.map_with_index do |track, i|
+        cached = @annotation_layouts[i]?
+        layout = if cached && cached.matches?(track, region, plot.left, top, plot.width)
+                   cached
+                 else
+                   AnnotationTrackLayout.new(track, region, plot.left, top, plot.width)
+                 end
+        top += layout.height
+        layout
+      end
     end
 
     private def shared_range_for(layers, completed_region, settings, shared_y)

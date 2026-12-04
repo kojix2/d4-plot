@@ -223,6 +223,10 @@ id:
     resolution: "%{width} bp / bin (rata-rata)"
     bin_inspection: "%{chromosome}:%{start}-%{end} | Rata-rata: %{mean} | %{bases} bp"
   annotation:
+    genes: "Gen"
+    regulatory: "Elemen pengatur"
+    repeats: "Sekuens berulang"
+    interval_zoom: "Perbesar untuk menampilkan anotasi ini"
     public_genome: "Genom publik"
     none: "Tidak ada"
     public_title: "Gen publik · %{genome} (%{source})"

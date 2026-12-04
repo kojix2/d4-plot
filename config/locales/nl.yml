@@ -223,6 +223,10 @@ nl:
     resolution: "%{width} bp / bin (gemiddelde)"
     bin_inspection: "%{chromosome}:%{start}-%{end} | Gemiddelde: %{mean} | %{bases} bp"
   annotation:
+    genes: "Genen"
+    regulatory: "Regulatoire elementen"
+    repeats: "Herhalingen"
+    interval_zoom: "Zoom in om deze annotaties te zien"
     public_genome: "Openbaar genoom"
     none: "Geen"
     public_title: "Openbare genen · %{genome} (%{source})"

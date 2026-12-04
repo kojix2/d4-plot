@@ -26,11 +26,11 @@ module D4Plot
                    @settings : PlotSettings, @chromosome_size : UInt32?,
                    @width : Int32, @row_height : Float64, @shared_y : Bool,
                    @selected : Tuple(String, String)?, @public_genes : GeneTrack? = nil,
-                   @public_name : String? = nil)
+                   @public_name : String? = nil, @intervals = [] of PublicIntervalTrack)
       @stack = StackGeometry.new(@width.to_f64, @row_height, @layers.size)
       annotation_height = AnnotationRenderer.height_for(@annotation)
       annotation_height += AnnotationRenderer::MAX_HEIGHT if @public_genes
-      @height = @stack.height(annotation_height)
+      @height = @stack.height(annotation_height + @intervals.size * AnnotationTrackLayout::COMPACT_HEIGHT)
       @contents = String.build { |io| render(io) }
     end
 
@@ -81,6 +81,7 @@ module D4Plot
       end
       label(io, D4Plot.t("plot.all_hidden"), layout.left, 110.0, layout.width, :center) if @layers.empty?
       draw_public_genes(io, layout)
+      draw_intervals(io, layout)
       draw_annotation(io, layout)
       io << "</svg>\n"
     end
@@ -187,11 +188,31 @@ module D4Plot
       end
     end
 
+    private def draw_intervals(io : IO, plot : PlotGeometry) : Nil
+      top = @stack.annotation_top
+      top += AnnotationRenderer::MAX_HEIGHT if @public_genes
+      @intervals.each do |track|
+        layout = AnnotationTrackLayout.new(track, @region, plot.left, top, plot.width)
+        line(io, plot.left, top, plot.left + plot.width, top, "#c7ccd1")
+        label(io, track.kind.title, plot.left, top + 4, plot.width)
+        if notice = track.notice
+          label(io, notice, plot.left, top + 21, plot.width, :center, color: "#73787f")
+        else
+          layout.items.each do |item|
+            feature = item.feature.as(PublicInterval)
+            rect(io, item.left, item.y - 4, Math.max(item.right - item.left, 1.0), 8, "#%06x" % feature.color)
+          end
+        end
+        top += layout.height
+      end
+    end
+
     private def draw_annotation(io : IO, layout : PlotGeometry) : Nil
       track = @annotation
       return unless track
       top = @stack.annotation_top
       top += AnnotationRenderer::MAX_HEIGHT if @public_genes
+      top += @intervals.size * AnnotationTrackLayout::COMPACT_HEIGHT
       line(io, layout.left, top, layout.left + layout.width, top, "#c7ccd1")
       label(io, D4Plot.t("annotation.local_title"), layout.left, top + 4, layout.width)
       if notice = track.notice

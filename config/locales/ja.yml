@@ -223,6 +223,10 @@ ja:
     resolution: "%{width} bp / ビン（平均）"
     bin_inspection: "%{chromosome}:%{start}-%{end} | 平均: %{mean} | %{bases} bp"
   annotation:
+    genes: "遺伝子"
+    regulatory: "制御エレメント"
+    repeats: "反復配列"
+    interval_zoom: "拡大すると表示できます"
     public_genome: "公開ゲノム"
     none: "なし"
     public_title: "公開遺伝子 · %{genome} (%{source})"

@@ -223,6 +223,10 @@ vi:
     resolution: "%{width} bp / bin (trung bình)"
     bin_inspection: "%{chromosome}:%{start}-%{end} | Trung bình: %{mean} | %{bases} bp"
   annotation:
+    genes: "Gen"
+    regulatory: "Yếu tố điều hòa"
+    repeats: "Trình tự lặp"
+    interval_zoom: "Phóng to để xem các chú giải này"
     public_genome: "Bộ gen công khai"
     none: "Không có"
     public_title: "Gen công khai · %{genome} (%{source})"

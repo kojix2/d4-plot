@@ -223,6 +223,10 @@ pt:
     resolution: "%{width} bp / bin (média)"
     bin_inspection: "%{chromosome}:%{start}-%{end} | Média: %{mean} | %{bases} bp"
   annotation:
+    genes: "Genes"
+    regulatory: "Elementos reguladores"
+    repeats: "Sequências repetitivas"
+    interval_zoom: "Amplie para ver estas anotações"
     public_genome: "Genoma público"
     none: "Nenhum"
     public_title: "Genes públicos · %{genome} (%{source})"

@@ -17,13 +17,14 @@ module D4Plot
       plot_left, top, plot_width = layout.left, layout.top, layout.width
       draw_axis(ctx, plot_left, top, plot_width)
       draw_label(ctx, title, plot_left, top + 4.0, plot_width)
+      ctx.save
+      ctx.clip_path { |path| path.add_rectangle(plot_left, top, plot_width, layout.height) }
       if notice = layout.track.notice
-        draw_notice(ctx, notice, plot_left, top + HEADER_HEIGHT + 12.0, plot_width)
+        draw_notice(ctx, notice, plot_left, top + (layout.track.is_a?(PublicIntervalTrack) ? 21.0 : HEADER_HEIGHT + 12.0), plot_width)
+        ctx.restore
         return
       end
 
-      ctx.save
-      ctx.clip_path { |path| path.add_rectangle(plot_left, top, plot_width, MAX_HEIGHT) }
       if hover && hover.layout.same?(layout)
         hover.items.each do |item|
           width = Math.max(7.0, item.right - item.left + 4.0)
@@ -32,6 +33,10 @@ module D4Plot
       end
       layout.items.each do |item|
         case feature = item.feature
+        when PublicInterval
+          color = feature.color
+          draw_box(ctx, item.left, item.y - 4, Math.max(1.0, item.right - item.left), 8.0,
+            ((color >> 16) & 255) / 255.0, ((color >> 8) & 255) / 255.0, (color & 255) / 255.0, alpha: 1.0)
         when GeneModel         then draw_gene(ctx, feature, item, layout)
         when AnnotationFeature then draw_feature(ctx, feature, item)
         end

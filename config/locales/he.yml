@@ -223,6 +223,10 @@ he:
     resolution: "%{width} bp / bin (ממוצע)"
     bin_inspection: "%{chromosome}:%{start}-%{end} | ממוצע: %{mean} | %{bases} bp"
   annotation:
+    genes: "גנים"
+    regulatory: "רכיבי בקרה"
+    repeats: "רצפים חוזרים"
+    interval_zoom: "יש להגדיל כדי להציג את האנוטציות האלה"
     public_genome: "גנום ציבורי"
     none: "ללא"
     public_title: "גנים ציבוריים · %{genome} (%{source})"

@@ -223,6 +223,10 @@ tr:
     resolution: "%{width} bp / bölme (ortalama)"
     bin_inspection: "%{chromosome}:%{start}-%{end} | Ortalama: %{mean} | %{bases} bp"
   annotation:
+    genes: "Genler"
+    regulatory: "Düzenleyici öğeler"
+    repeats: "Tekrar dizileri"
+    interval_zoom: "Bu ek açıklamaları görmek için yakınlaştırın"
     public_genome: "Herkese açık genom"
     none: "Yok"
     public_title: "Herkese açık genler · %{genome} (%{source})"

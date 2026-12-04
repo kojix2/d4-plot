@@ -1,6 +1,6 @@
 require "json"
 require "uri"
-require "wait_group"
+require "./public_track_loader"
 require "./annotation"
 require "./ucsc_annotations"
 
@@ -245,110 +245,16 @@ module D4Plot
     end
   end
 
-  class PublicGeneRequest
-    getter id : Int32
-    getter source : String
-    getter genome : String
-    getter region : Region
-    getter limit : Int32
+  alias PublicGeneResult = PublicTrackResult(GeneTrack)
 
-    def initialize(
-      @id : Int32,
-      @source : String,
-      @genome : String,
-      @region : Region,
-      @limit : Int32,
-    )
-    end
-
-    def_equals_and_hash id, source, genome, region, limit
-  end
-
-  class PublicGeneResult
-    getter request : PublicGeneRequest
-    getter track : GeneTrack
-
-    def initialize(@request : PublicGeneRequest, @track : GeneTrack); end
-
-    def_equals_and_hash request, track
-  end
-
-  class PublicGeneLoader
-    @mutex = Thread::Mutex.new
-    @wake = Thread::ConditionVariable.new
-    @pending : PublicGeneRequest?
-    @result : PublicGeneResult?
-    @closed = false
-    @generation = Atomic(Int32).new(0)
-    @context : Fiber::ExecutionContext::Concurrent
-    @finished = WaitGroup.new(1)
-    @worker_error : Exception?
-
-    def initialize(@get : AnnotationHTTP::Getter = ->AnnotationHTTP.get(URI, String))
-      # Crystal 1.22's isolated event loop crashes while reading HTTPS sockets.
-      # Use the same concurrent context as BackgroundIO for network requests.
-      @context = Fiber::ExecutionContext::Concurrent.new("d4-plot-public-genes")
-      @context.spawn do
-        work
-      rescue ex
-        @worker_error = ex
-      ensure
-        @finished.done
-      end
-    end
-
+  class PublicGeneLoader < PublicTrackLoader(GeneTrack)
     def submit(source : String, genome : String, region : Region, limit : Int32) : Int32
       PublicGenes.validate_source(source)
       PublicGenes.track_for(genome)
-      id = @generation.add(1) + 1
-      @mutex.synchronize do
-        raise D4Plot.t("errors.viewer_closed") if @closed
-        @pending = PublicGeneRequest.new(id, source, genome, region, limit)
-        @result = nil
-        @wake.signal
-      end
-      id
+      super
     end
 
-    def poll : PublicGeneResult?
-      @mutex.synchronize do
-        result = @result
-        @result = nil
-        result
-      end
-    end
-
-    def cancel : Nil
-      @generation.add(1)
-      @mutex.synchronize { @pending = @result = nil }
-    end
-
-    def close : Nil
-      cancel
-      @mutex.synchronize do
-        @closed = true
-        @wake.signal
-      end
-    end
-
-    def wait : Nil
-      @finished.wait
-      if error = @worker_error
-        raise error
-      end
-    end
-
-    private def work : Nil
-      while request = next_request
-        next unless request.id == @generation.get
-        track = fetch_track(request)
-        @mutex.synchronize do
-          @result = PublicGeneResult.new(request, track) unless @closed || request.id != @generation.get
-        end
-      end
-    end
-
-    private def fetch_track(request : PublicGeneRequest) : GeneTrack
+    protected def fetch_track(request : PublicTrackRequest) : GeneTrack
       if request.region.length > PublicGenes::MAX_REGION_SIZE
         GeneTrack.notice(D4Plot.t("annotation.zoom_in"))
       elsif request.source == "ensembl" && !PublicGenes.ensembl_supported?(request.genome)
@@ -360,17 +266,6 @@ module D4Plot
       end
     rescue ex
       GeneTrack.notice(D4Plot.t("annotation.public_unavailable", error: ex.message || ex.class.name))
-    end
-
-    private def next_request : PublicGeneRequest?
-      @mutex.synchronize do
-        while @pending.nil? && !@closed
-          @wake.wait(@mutex)
-        end
-        request = @pending
-        @pending = nil
-        request
-      end
     end
   end
 end

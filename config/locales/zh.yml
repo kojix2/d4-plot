@@ -223,6 +223,10 @@ zh:
     resolution: "%{width} bp / 区间（平均值）"
     bin_inspection: "%{chromosome}:%{start}-%{end} | 平均值：%{mean} | %{bases} bp"
   annotation:
+    genes: "基因"
+    regulatory: "调控元件"
+    repeats: "重复序列"
+    interval_zoom: "放大以显示这些注释"
     public_genome: "公共基因组"
     none: "无"
     public_title: "公共基因 · %{genome} (%{source})"

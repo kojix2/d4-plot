@@ -223,6 +223,10 @@ de:
     resolution: "%{width} bp / Bin (Mittelwert)"
     bin_inspection: "%{chromosome}:%{start}-%{end} | Mittelwert: %{mean} | %{bases} bp"
   annotation:
+    genes: "Gene"
+    regulatory: "Regulatorische Elemente"
+    repeats: "Repetitive Sequenzen"
+    interval_zoom: "Zum Anzeigen dieser Annotationen vergrößern"
     public_genome: "Öffentliches Genom"
     none: "Keine"
     public_title: "Öffentliche Gene · %{genome} (%{source})"

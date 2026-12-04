@@ -223,6 +223,10 @@ ur:
     resolution: "%{width} bp / بن (اوسط)"
     bin_inspection: "%{chromosome}:%{start}-%{end} | اوسط: %{mean} | %{bases} bp"
   annotation:
+    genes: "جینز"
+    regulatory: "تنظیمی عناصر"
+    repeats: "تکراری سلسلے"
+    interval_zoom: "یہ تشریحات دیکھنے کے لیے زوم ان کریں"
     public_genome: "عوامی جینوم"
     none: "کوئی نہیں"
     public_title: "عوامی جینز · %{genome} (%{source})"

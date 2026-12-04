@@ -93,6 +93,11 @@ module D4Plot
     @progress = UIng::ProgressBar.new
     @cancel_files = UIng::Button.new(D4Plot.t("toolbar.cancel"))
     @annotation_label = UIng::Label.new("")
+    @genes_check = UIng::Checkbox.new(D4Plot.t("annotation.genes"))
+    @interval_checks : Hash(PublicIntervalKind, UIng::Checkbox) = PublicIntervalKind.values.to_h { |kind| {kind, UIng::Checkbox.new(kind.label)} }
+    @interval_loaders = {} of PublicIntervalKind => PublicIntervalLoader
+    @interval_tracks = {} of PublicIntervalKind => PublicIntervalTrack
+    @interval_requests = {} of PublicIntervalKind => Int32
     @public_label = UIng::Label.new("")
     @public_combo = UIng::Combobox.new
     @remove_public = UIng::Button.new(D4Plot.t("app.remove"))
@@ -188,6 +193,7 @@ module D4Plot
           receive_result
           next false if @closed
           receive_public_genes
+          receive_intervals
           next false if @closed
           poll_conversion
           true
@@ -211,6 +217,7 @@ module D4Plot
       @background_io.wait
       @loader.wait
       @gene_loader.wait
+      @interval_loaders.each_value(&.wait)
       @file_loader.wait
       @conversion_worker.wait
       @igv_web_server.try(&.wait)
@@ -265,6 +272,9 @@ module D4Plot
       @navigation.append(display, false)
       root.append(@navigation, false)
 
+      @genes_check.checked = true
+      @public_row.append(@genes_check, false)
+      @interval_checks.each_value { |check| @public_row.append(check, false) }
       @public_label.set_minimum_size(0, -1)
       @public_row.append(@public_label, true)
       @public_row.append(@remove_public, false)
@@ -393,12 +403,31 @@ module D4Plot
         @updating = true
         @public_combo.selected = 0
         @updating = false
-        @public_genome = nil
+        select_public_genome(0)
+      end
+      @genes_check.on_toggled do
+        next if @updating
         @gene_loader.cancel
         @public_genes = nil
         @public_loading = false
-        update_public_label
+        if region = @completed_region
+          request_public_genes(region) unless @loading
+        end
+        update_controls
         resize_canvas
+      end
+      @interval_checks.each do |kind, check|
+        check.on_toggled do
+          next if @updating
+          @interval_loaders[kind]?.try(&.cancel)
+          @interval_requests.delete(kind)
+          @interval_tracks.delete(kind)
+          if region = @completed_region
+            request_interval(kind, region) unless @loading
+          end
+          update_controls
+          resize_canvas
+        end
       end
       @tools.settings.on_clicked { open_settings }
       @go.on_clicked { go_to_entry }
@@ -438,7 +467,7 @@ module D4Plot
       end
       @handler.draw do |_, params|
         @renderer.draw(params, visible_layers, @completed_region, @settings, @chromosomes, @annotation, @loading || !@file_load_id.nil?,
-          stack_geometry, @shared_y.checked?, selected_layer.try(&.source.key), @public_genes, public_title)
+          stack_geometry, @shared_y.checked?, selected_layer.try(&.source.key), @public_genes, public_title, visible_intervals)
       end
       @handler.mouse_event { |_, event| mouse_event(event) }
       @handler.scroll_event { |_, event| scroll_event(event) }
@@ -455,15 +484,27 @@ module D4Plot
       @handler.key_event { |_, event| key_event(event) }
     end
 
+    private def cancel_intervals : Nil
+      @interval_loaders.each_value(&.cancel)
+      @interval_requests.clear
+      @interval_tracks.clear
+    end
+
     private def select_public_genome(index : Int32) : Nil
       @public_genome = index == 0 ? nil : PublicGenes::GENOME_CHOICES[index - 1]?.try(&.[0])
       @gene_loader.cancel
+      cancel_intervals
+      @updating = true
+      @genes_check.checked = true
+      @interval_checks.each_value { |check| check.checked = false }
+      @updating = false
       @public_genes = nil
       @public_loading = false
       update_public_label
       if region = @completed_region
         request_public_genes(region) unless @loading
       end
+      update_controls
       resize_canvas
     end
 
@@ -485,7 +526,7 @@ module D4Plot
       @canvas_width = Math.max(@window.content_size[0] - (sidebar ? 356 : 64), 240)
       annotation_height = AnnotationRenderer.height_for(@annotation)
       annotation_height += AnnotationRenderer::MAX_HEIGHT if @public_genes
-      @area.set_size(@canvas_width, stack_geometry.height(annotation_height))
+      @area.set_size(@canvas_width, stack_geometry.height(annotation_height + @interval_tracks.size * AnnotationTrackLayout::COMPACT_HEIGHT))
       @area.queue_redraw_all
     end
 
@@ -566,6 +607,7 @@ module D4Plot
         @public_genes = nil
         @public_loading = false
         @gene_loader.cancel
+        cancel_intervals
         @updating = true
         @public_combo.selected = 0
         @updating = false
@@ -707,7 +749,8 @@ module D4Plot
       @request_id = @loader.submit(visible_layers.map(&.source), region, @settings.point_count, @settings.use_sum_index?, @pending_annotation_path || @annotation_path, @settings.annotation_feature_limit, @annotation_path)
       @gene_loader.cancel
       @public_loading = false
-      @public_genes = GeneTrack.notice(D4Plot.t("annotation.public_loading")) if @public_genome
+      cancel_intervals
+      @public_genes = GeneTrack.notice(D4Plot.t("annotation.public_loading")) if @public_genome && @genes_check.checked?
       update_controls
       @area.queue_redraw_all
     end
@@ -727,7 +770,7 @@ module D4Plot
         show_status(D4Plot.t("app.read_failed", error: error))
         restore_location
         if region = @completed_region
-          request_public_genes(region) if @public_genome
+          request_public_tracks(region) if @public_genome
         else
           @public_genes = nil
         end
@@ -742,7 +785,7 @@ module D4Plot
         end
         @completed_region = result.request.region
         @annotation = result.annotation_track
-        request_public_genes(result.request.region)
+        request_public_tracks(result.request.region)
         if error = result.annotation_error
           @annotation_label.text = D4Plot.t("app.annotation_load_failed",
             selection: D4Plot.t(@annotation_path ? "app.previous_selection_kept" : "app.no_annotation_selected"))
@@ -771,7 +814,40 @@ module D4Plot
       resize_canvas
     end
 
+    private def visible_intervals
+      PublicIntervalKind.values.compact_map { |kind| @interval_tracks[kind]? }
+    end
+
+    private def public_loading?
+      @public_loading || !@interval_requests.empty?
+    end
+
+    private def request_public_tracks(region : Region) : Nil
+      request_public_genes(region)
+      @interval_checks.each_key { |kind| request_interval(kind, region) }
+    end
+
+    private def request_interval(kind : PublicIntervalKind, region : Region) : Nil
+      return unless genome = @public_genome
+      return unless kind.supported?(genome) && @interval_checks[kind].checked?
+      loader = @interval_loaders[kind] ||= PublicIntervalLoader.new(kind)
+      @interval_tracks[kind] = PublicIntervalTrack.new(kind, notice: D4Plot.t("app.loading", region: region))
+      @interval_requests[kind] = loader.submit("ucsc", genome, region, @settings.annotation_feature_limit)
+    end
+
+    private def receive_intervals : Nil
+      @interval_loaders.each do |kind, loader|
+        next unless result = loader.poll
+        next unless result.request.id == @interval_requests[kind]? && result.request.region == @completed_region && result.request.genome == @public_genome
+        @interval_tracks[kind] = result.track
+        @interval_requests.delete(kind)
+        update_controls
+        resize_canvas
+      end
+    end
+
     private def request_public_genes(region : Region) : Nil
+      return unless @genes_check.checked?
       return unless genome = @public_genome
       @public_genes = GeneTrack.notice(D4Plot.t("annotation.public_loading"))
       @public_loading = true
@@ -799,8 +875,13 @@ module D4Plot
     end
 
     private def update_public_label : Nil
-      if title = public_title
-        @public_label.text = "#{title} · #{D4Plot.t("annotation.verify_assembly")}"
+      if genome = @public_genome
+        @genes_check.tooltip = public_title || ""
+        @interval_checks.each do |kind, check|
+          kind.supported?(genome) ? check.show : check.hide
+          check.tooltip = kind.title
+        end
+        @public_label.text = D4Plot.t("annotation.verify_assembly")
         @public_label.tooltip = D4Plot.t("annotation.verify_assembly")
         @public_row.show
       else
@@ -863,6 +944,7 @@ module D4Plot
       clear_drag
       @loader.cancel
       @gene_loader.cancel
+      cancel_intervals
       @public_loading = false
       @loading = false
       @requested_region = nil
@@ -873,7 +955,7 @@ module D4Plot
       rollback_history
       restore_location
       if region = @completed_region
-        request_public_genes(region) if @public_genome && !@file_load_id
+        request_public_tracks(region) if @public_genome && !@file_load_id
       else
         @public_genes = nil
       end
@@ -984,10 +1066,10 @@ module D4Plot
       return unless destination = destination || @window.save_file
       path = SvgExport.destination(destination)
       sources = @layers.map(&.source.path) + [@annotation_path].compact
-      return if @public_loading
+      return if public_loading?
       export = SvgExport.new(path, sources, region, visible_layers, @annotation, @settings,
         @chromosomes[region.chromosome]?, @canvas_width, @row_height, @shared_y.checked?,
-        selected_layer.try(&.source.key), @public_genes, public_title)
+        selected_layer.try(&.source.key), @public_genes, public_title, visible_intervals)
       @background_io.submit(-> { export.write }, operation: "plot.svg_export") do |error|
         if error
           show_error(D4Plot.t("app.could_not_save_image"), error)
@@ -1099,12 +1181,15 @@ module D4Plot
       igv_ready = has_layers && @file_load_id.nil? && !@closed
       set_enabled(@igv_desktop_menu_item, igv_ready && !active_region.nil?)
       set_enabled(@igv_web_menu_item, @file_load_id.nil? && !@closed)
-      set_enabled(@save_image_menu_item, view_summary_ready? && !@public_loading)
+      set_enabled(@save_image_menu_item, view_summary_ready? && !public_loading?)
       set_enabled(@bigwig_menu_item, igv_ready && !selected_layer.nil?)
     end
 
     private def update_annotation_controls(has_layers : Bool)
-      set_enabled(@public_combo, has_layers && @file_load_id.nil?)
+      can_select = has_layers && @file_load_id.nil?
+      set_enabled(@public_combo, can_select)
+      set_enabled(@genes_check, can_select)
+      @interval_checks.each_value { |check| set_enabled(check, can_select) }
       set_enabled(@remove_public, !@public_genome.nil? && @file_load_id.nil?)
       set_enabled(@remove_annotation, @annotation_row.visible? && @file_load_id.nil?)
       @remove_annotation.text = D4Plot.t(@annotation_path || @pending_annotation_path ? "app.remove" : "app.dismiss")
@@ -1214,7 +1299,7 @@ module D4Plot
         show_inspection("#{layer.source.label} · #{view.inspect_bin(bin)}")
         @renderer.hover_index = bin
         @renderer.hover_layer = layer.source.key
-      elsif hover = @renderer.annotation_at(event.x, event.y, stack, region, @annotation, @public_genes)
+      elsif hover = @renderer.annotation_at(event.x, event.y, stack, region, @annotation, @public_genes, visible_intervals)
         @renderer.annotation_hover = hover
         show_annotation_inspection(hover)
       elsif previous_annotation
@@ -1230,7 +1315,11 @@ module D4Plot
     end
 
     private def show_annotation_inspection(hover : AnnotationTrackLayout::Hover) : Nil
-      source = hover.layout.track.is_a?(GeneTrack) ? public_title : @annotation_path.try { |path| short_name(path) }
+      source = case track = hover.layout.track
+               when PublicIntervalTrack then track.kind.title
+               when GeneTrack           then public_title
+               else                          @annotation_path.try { |path| short_name(path) }
+               end
       if hover.items.size == 1
         show_inspection([describe_annotation(hover.items.first), source].compact.join(" · "))
       else
@@ -1247,7 +1336,12 @@ module D4Plot
       feature = item.feature
       start = DisplayFormat.position(feature.start1)
       finish = DisplayFormat.position(feature.end1)
-      text = "#{item.name} · #{feature.chromosome}:#{start}–#{finish}"
+      parts = [item.name]
+      if feature.is_a?(PublicInterval) && (classification = feature.classification)
+        parts << classification
+      end
+      parts << "#{feature.chromosome}:#{start}–#{finish}"
+      text = parts.join(" · ")
       strand = feature.strand
       strand == "+" || strand == "-" ? "#{text} (#{strand})" : text
     end
@@ -1461,6 +1555,7 @@ module D4Plot
       @quit_window = nil
       @loader.close
       @gene_loader.close
+      @interval_loaders.each_value(&.close)
       @file_loader.close
       @file_done = nil
       @track_panel.delete(@track_list.native)

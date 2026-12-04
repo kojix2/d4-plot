@@ -1,5 +1,5 @@
 require "./annotation"
-require "./public_genes"
+require "./public_intervals"
 
 module D4Plot
   class AnnotationLaneAllocator
@@ -33,7 +33,9 @@ module D4Plot
   # The renderer and pointer inspection share the projected coordinates and
   # lane assignment. Features suppressed by the lane limit aren't hit targets.
   class AnnotationTrackLayout
-    alias Track = AnnotationTrack | GeneTrack
+    alias Track = AnnotationTrack | GeneTrack | PublicIntervalTrack
+
+    COMPACT_HEIGHT = 44.0
 
     LANE          =  24.0
     HEADER_HEIGHT =  24.0
@@ -42,7 +44,7 @@ module D4Plot
     private HORIZONTAL_TOLERANCE = 3.0
     private VERTICAL_TOLERANCE   = 8.0 # Less than half the lane spacing.
 
-    record Item, feature : AnnotationFeature | GeneModel, left : Float64, right : Float64, y : Float64 do
+    record Item, feature : AnnotationFeature | GeneModel | PublicInterval, left : Float64, right : Float64, y : Float64 do
       def name : String
         model = feature
         model.is_a?(AnnotationFeature) ? (model.name.try(&.presence) || model.kind) : model.name
@@ -60,11 +62,20 @@ module D4Plot
 
       lanes = AnnotationLaneAllocator.new(((HEIGHT - HEADER_HEIGHT) / LANE).floor.to_i - 1)
       case track = @track
+      when PublicIntervalTrack
+        track.intervals.each do |feature|
+          next unless feature.chromosome == @region.chromosome && feature.start1 <= @region.end1 && feature.end1 >= @region.start1
+          @items << Item.new(feature, x_for(feature.start1.to_i64 - 1), x_for(feature.end1.to_i64), @top + 30.0)
+        end
       when GeneTrack
         track.genes.sort_by { |gene| {gene.start1, gene.end1} }.each { |gene| add(gene, lanes) }
       when AnnotationTrack
         track.features.sort_by { |feature| {feature.start1, feature.end1, feature.kind} }.each { |feature| add(feature, lanes) }
       end
+    end
+
+    def height
+      @track.is_a?(PublicIntervalTrack) ? COMPACT_HEIGHT : HEIGHT
     end
 
     def matches?(track : Track, region : Region, left : Float64, top : Float64, width : Float64) : Bool
@@ -76,7 +87,7 @@ module D4Plot
     end
 
     def hover_at(x : Float64, y : Float64) : Hover?
-      return unless @left <= x <= @left + @width && @top <= y < @top + HEIGHT
+      return unless @left <= x <= @left + @width && @top <= y < @top + height
 
       exact = [] of Item
       nearby = [] of Item
