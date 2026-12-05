@@ -61,8 +61,8 @@ describe "Multi-track loading" do
       result = await_stack(loader, id)
       result.request.region.should eq(region)
       result.layers.size.should eq(4)
-      result.layers[0].view.try { |view| view.points.map(&.[1]) }.should eq([1.0, 2.0, 2.0, 2.0])
-      result.layers[1].view.try { |view| view.points.map(&.[1]) }.should eq([3.0, 3.0, 3.0, 3.0])
+      result.layers[0].view.try(&.points.map(&.[1])).should eq([1.0, 2.0, 2.0, 2.0])
+      result.layers[1].view.try(&.points.map(&.[1])).should eq([3.0, 3.0, 3.0, 3.0])
       result.layers[2].view.should be_nil
       result.layers[2].error.to_s.should contain("Read failed")
       result.layers[3].view.should be_nil
