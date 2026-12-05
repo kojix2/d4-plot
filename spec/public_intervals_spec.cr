@@ -25,6 +25,13 @@ describe D4Plot::PublicIntervalTrack do
     {item.start1, item.end1, item.name, item.classification, item.strand}.should eq({100_u32, 125_u32, "AluY", "SINE / Alu", "-"})
   end
 
+  it "falls back to the default cCRE color for malformed RGB values" do
+    ["255,0", "255,invalid,0", "255,invalid,0,0", "256,0,0"].each do |rgb|
+      track = fetch_intervals(:regulatory, %({"cCREregistry":[{"chromStart":100,"chromEnd":101,"reserved":"#{rgb}"}]}))
+      track.intervals.first.color.should eq(0x64748b)
+    end
+  end
+
   it "enables only RepeatMasker on hs1" do
     D4Plot::PublicIntervalKind::Regulatory.supported?("hs1").should be_false
     D4Plot::PublicIntervalKind::Repeats.supported?("hs1").should be_true

@@ -51,11 +51,15 @@ module D4Plot
       return new(kind, notice: D4Plot.t("annotation.too_many", limit: limit)) if data.truncated? || data.entries.size > limit
       return new(kind, notice: D4Plot.t("annotation.no_overlap")) if data.entries.empty?
 
+      from_entries(kind, table, region, limit, data.entries)
+    end
+
+    private def self.from_entries(kind : PublicIntervalKind, table : String, region : Region, limit : Int32, entries : Array(JSON::Any)) : self
       joined = table == CHM13_REPEAT_TABLE
       intervals = if joined
-                    data.entries.flat_map { |row| joined_repeat(row.as_h, region.chromosome) }
+                    entries.flat_map { |row| joined_repeat(row.as_h, region.chromosome) }
                   else
-                    data.entries.compact_map { |row| interval(kind, row.as_h, region.chromosome, table) }
+                    entries.compact_map { |row| interval(kind, row.as_h, region.chromosome, table) }
                   end
       raise UCSC::ResponseError.new("No valid intervals in UCSC track #{table}") if intervals.empty?
 
@@ -79,8 +83,8 @@ module D4Plot
         classification = fields["cCRE_class"]?.try(&.as_s?)
         # bigBed itemRgb (returned as "reserved") carries ENCODE's class colors.
         rgb = fields["reserved"]?.try(&.as_s?).try(&.split(',').map(&.to_u8?))
-        color = if rgb && rgb.size == 3 && rgb.all?
-                  rgb.reduce(0) { |value, channel| (value << 8) | channel.not_nil!.to_i }
+        color = if rgb && rgb.size == 3 && (red = rgb[0]) && (green = rgb[1]) && (blue = rgb[2])
+                  (red.to_i << 16) | (green.to_i << 8) | blue.to_i
                 else
                   0x64748b
                 end
@@ -122,7 +126,7 @@ module D4Plot
     end
 
     private def self.repeat(chromosome, first, last, name, group, family, strand) : PublicInterval
-      classification = [group, family].compact.uniq.join(" / ").presence
+      classification = [group, family].compact.uniq!.join(" / ").presence
       color = case group
               when "SINE"           then 0x548482
               when "LINE"           then 0x596f94

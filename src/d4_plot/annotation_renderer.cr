@@ -25,7 +25,7 @@ module D4Plot
         draw_label(ctx, title, plot_left, top + 4.0, plot_width)
       end
       if notice = layout.track.notice
-        draw_notice(ctx, notice, plot_left, top + (layout.track.is_a?(PublicIntervalTrack) ? 21.0 : HEADER_HEIGHT + 12.0), plot_width)
+        draw_notice(ctx, notice, plot_left, top + (compact ? 21.0 : HEADER_HEIGHT + 12.0), plot_width)
         ctx.restore
         return
       end
@@ -37,20 +37,24 @@ module D4Plot
           draw_box(ctx, (item.left + item.right - width) / 2, item.y - 6, width, 12.0, 0.18, 0.53, 0.84, alpha: 0.26)
         end
       end
-      layout.items.each do |item|
-        case feature = item.feature
-        when PublicInterval
-          color_box(ctx, item.left, item.y - 4, Math.max(1.0, item.right - item.left), 8.0, feature.color)
-        when GeneModel         then draw_gene(ctx, feature, item, layout)
-        when AnnotationFeature then draw_feature(ctx, feature, item)
-        end
-      end
+      draw_items(ctx, layout)
       draw_interval_hover(ctx, layout, hover) if compact && hover
       ctx.restore
       if layout.hidden > 0
         message = D4Plot.t("plot.additional_features", number: layout.hidden)
         if text = fit_line(message, plot_width)
           draw_notice(ctx, text, plot_left, top + MAX_HEIGHT - 17, plot_width)
+        end
+      end
+    end
+
+    private def draw_items(ctx, layout : AnnotationTrackLayout)
+      layout.items.each do |item|
+        case feature = item.feature
+        when PublicInterval
+          color_box(ctx, item.left, item.y - 4, Math.max(1.0, item.right - item.left), 8.0, feature.color)
+        when GeneModel         then draw_gene(ctx, feature, item, layout)
+        when AnnotationFeature then draw_feature(ctx, feature, item)
         end
       end
     end
@@ -95,7 +99,7 @@ module D4Plot
     private def fit_line(text : String, width : Float64) : String?
       return text if text_width(text) <= width
       return if width < text_width("…")
-      first_over = (0..text.size).bsearch { |n| text_width(text[0, n] + "…") > width } || text.size
+      first_over = (0..text.size).bsearch { |length| text_width(text[0, length] + "…") > width } || text.size
       text[0, Math.max(first_over - 1, 0)] + "…"
     end
 

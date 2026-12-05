@@ -398,43 +398,7 @@ module D4Plot
       @tools.open.on_clicked { open_file_dialog }
       @tools.create.on_clicked { open_conversion }
       @conversion_status.on_clicked { open_conversion }
-      @tools.annotations.on_clicked { open_annotation_dialog }
-      @public_combo.on_selected { |index| select_public_genome(index) unless @updating }
-      @remove_public.on_clicked do
-        @updating = true
-        @public_combo.selected = 0
-        @updating = false
-        select_public_genome(0)
-      end
-      @genes_check.on_toggled do
-        next if @updating
-        @gene_loader.cancel
-        @public_genes = nil
-        @public_loading = false
-        if region = @completed_region
-          request_public_genes(region) unless @loading
-        end
-        update_controls
-        resize_canvas
-      end
-      @interval_checks.each do |kind, check|
-        check.on_toggled do
-          next if @updating
-          @interval_loaders[kind]?.try(&.cancel)
-          @interval_requests.delete(kind)
-          @interval_tracks.delete(kind)
-          if check.checked?
-            @interval_to_reveal = kind
-          elsif @interval_to_reveal == kind
-            @interval_to_reveal = nil
-          end
-          if region = @completed_region
-            request_interval(kind, region) unless @loading
-          end
-          update_controls
-          resize_canvas
-        end
-      end
+      setup_annotation_handlers
       @tools.settings.on_clicked { open_settings }
       @go.on_clicked { go_to_entry }
       @chromosome_combo.on_selected { |index| select_chromosome(index) unless @updating }
@@ -490,6 +454,46 @@ module D4Plot
       @handler.key_event { |_, event| key_event(event) }
     end
 
+    private def setup_annotation_handlers
+      @tools.annotations.on_clicked { open_annotation_dialog }
+      @public_combo.on_selected { |index| select_public_genome(index) unless @updating }
+      @remove_public.on_clicked do
+        @updating = true
+        @public_combo.selected = 0
+        @updating = false
+        select_public_genome(0)
+      end
+      @genes_check.on_toggled do
+        next if @updating
+        @gene_loader.cancel
+        @public_genes = nil
+        @public_loading = false
+        if region = @completed_region
+          request_public_genes(region) unless @loading
+        end
+        update_controls
+        resize_canvas
+      end
+      @interval_checks.each do |kind, check|
+        check.on_toggled do
+          next if @updating
+          @interval_loaders[kind]?.try(&.cancel)
+          @interval_requests.delete(kind)
+          @interval_tracks.delete(kind)
+          if check.checked?
+            @interval_to_reveal = kind
+          elsif @interval_to_reveal == kind
+            @interval_to_reveal = nil
+          end
+          if region = @completed_region
+            request_interval(kind, region) unless @loading
+          end
+          update_controls
+          resize_canvas
+        end
+      end
+    end
+
     private def cancel_intervals : Nil
       @interval_loaders.each_value(&.cancel)
       @interval_requests.clear
@@ -503,7 +507,7 @@ module D4Plot
       @interval_to_reveal = nil
       @updating = true
       @genes_check.checked = true
-      @interval_checks.each_value { |check| check.checked = false }
+      @interval_checks.each_value(&.checked=(false))
       @updating = false
       @public_genes = nil
       @public_loading = false

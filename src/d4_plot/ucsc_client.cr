@@ -77,7 +77,7 @@ module D4Plot::UCSC
     private def column_names(root : Hash(String, JSON::Any), track : String) : Array(String)
       # UCSC's documented jsonOutputArrays mode supplies the column order.
       schema = root["columnTypes"]?.try(&.as_h?).try(&.[track]?).try(&.as_a?)
-      raise ResponseError.new("UCSC response has no column schema for #{track}") unless schema && !schema.empty?
+      raise ResponseError.new("UCSC response has no column schema for #{track}") if schema.nil? || schema.empty?
       names = schema.map do |column|
         column.as_h?.try(&.["name"]?).try(&.as_s?).try(&.presence) ||
           raise ResponseError.new("Invalid UCSC column name for #{track}")
