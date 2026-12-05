@@ -1,5 +1,5 @@
-require "http/client"
 require "http/server"
+require "../src/d4_plot/annotation_http"
 require "../src/d4_plot/macos_bundle"
 
 private HOST = "127.0.0.1"
@@ -9,7 +9,7 @@ private def check_request(probe : String, port : Int32, work : String, *, succes
   output = IO::Memory.new
   error = IO::Memory.new
   status = Process.run(probe, ["--connect", port.to_s],
-    env: {"SSL_CERT_FILE" => ca_file, "SSL_CERT_DIR" => File.join(work, "empty-ca-dir")},
+    env: {"SSL_CERT_FILE" => ca_file, "SSL_CERT_DIR" => File.join(work, "empty-ca-dir"), "no_proxy" => "*"},
     output: output, error: error)
   if success
     return if status.success? && output.to_s == "#{BODY}\n"
@@ -40,13 +40,7 @@ end
 
 if ARGV.first? == "--connect"
   D4Plot::MacOSBundle.configure_ca
-  HTTP::Client.new(HOST, ARGV[1].to_i, tls: true) do |client|
-    client.connect_timeout = 3.seconds
-    client.read_timeout = 3.seconds
-    response = client.get("/")
-    raise "Unexpected HTTP status: #{response.status_code}" unless response.success?
-    puts response.body
-  end
+  puts D4Plot::AnnotationHTTP.get(URI.parse("https://#{HOST}:#{ARGV[1]}/"), "TLS probe")
 else
   Log.setup(:none)
   check_bundle(ARGV[0])

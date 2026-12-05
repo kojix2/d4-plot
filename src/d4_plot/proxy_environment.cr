@@ -1,19 +1,24 @@
 require "http_proxy"
 require "socket"
 require "uri"
+require "./macos_system_proxy"
 
 module D4Plot
-  # Translates the environment's proxy settings for HTTPS public APIs into the
-  # explicit proxy client used by HTTP::Client.
+  # Selects an explicit HTTPS proxy for public annotation requests.
   module ProxyEnvironment
-    def self.proxy_for(uri : URI, environment : Hash(String, String) = ENV.to_h) : HTTP::Proxy::Client?
+    def self.proxy_for(uri : URI, environment : Hash(String, String) = ENV.to_h,
+                       *, system_lookup = ->MacOSSystemProxy.resolve(URI)) : HTTP::Proxy::Client?
       host = uri.host || raise ArgumentError.new("Public annotation URL has no host")
       bypass = setting(environment, "no_proxy", "NO_PROXY")
       return if no_proxy?(host, uri.port || 443, bypass)
 
       value = setting(environment, "https_proxy", "HTTPS_PROXY")
-      return if value.empty?
-      proxy_from_url(value)
+      return proxy_from_url(value) unless value.empty?
+
+      # Finder launches do not inherit the terminal's environment variables.
+      if endpoint = system_lookup.call(uri)
+        HTTP::Proxy::Client.new(endpoint.host, endpoint.port)
+      end
     end
 
     private def self.setting(environment : Hash(String, String), lowercase : String, uppercase : String) : String

@@ -32,6 +32,21 @@ describe D4Plot::ProxyEnvironment do
     D4Plot::ProxyEnvironment.proxy_for(uri, environment).should_not be_nil
   end
 
+  it "uses the system proxy only when no explicit proxy or bypass applies" do
+    uri = URI.parse("https://api.genome.ucsc.edu")
+    system_lookup = ->(target : URI) do
+      target.should eq(uri)
+      D4Plot::MacOSSystemProxy::Endpoint.new("system.example", 8443)
+    end
+    proxy = D4Plot::ProxyEnvironment.proxy_for(uri, {} of String => String, system_lookup: system_lookup)
+    {proxy.try(&.host), proxy.try(&.port)}.should eq({"system.example", 8443})
+
+    unexpected_lookup = ->(_target : URI) { raise "System proxy should not be consulted" }
+    proxy = D4Plot::ProxyEnvironment.proxy_for(uri, {"HTTPS_PROXY" => "explicit.example"}, system_lookup: unexpected_lookup)
+    proxy.try(&.host).should eq("explicit.example")
+    D4Plot::ProxyEnvironment.proxy_for(uri, {"NO_PROXY" => "*"}, system_lookup: unexpected_lookup).should be_nil
+  end
+
   it "supports IPv4 CIDR and bracketed IPv6 no_proxy entries" do
     environment = {"HTTPS_PROXY" => "http://proxy.example:3128", "NO_PROXY" => "10.0.0.0/8, [::1]:443"}
     D4Plot::ProxyEnvironment.proxy_for(URI.parse("https://10.1.2.3"), environment).should be_nil
