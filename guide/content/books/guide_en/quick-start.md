@@ -9,7 +9,7 @@ Before comparing files, confirm their reference assembly and processing settings
 ## Open and inspect
 
 1. Install a package from [GitHub Releases](https://github.com/kojix2/d4-plot/releases).
-2. Choose **Open D4** and select one or more files. To convert BAM/CRAM, choose **Create D4**, then **Add to view** when it finishes.
+2. Drop one or more `.d4` files onto the welcome screen, or choose **Open D4** and select them. To convert BAM/CRAM, choose **Create D4**, then **Add to view** when it finishes.
 3. Enter a region such as `chr1:100000-200000` and choose **Go**. Enter only `chr1` to show the chromosome.
 4. Select a track by its title or in the track list. Enable **Shared Y** to compare heights across tracks.
 5. Hover over the signal to inspect a bin mean. Zoom in for narrow peaks.

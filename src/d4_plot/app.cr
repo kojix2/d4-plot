@@ -151,6 +151,7 @@ module D4Plot
       @tools.native.display_mode = @settings.toolbar_display_mode
       setup_ui
       setup_handlers
+      setup_file_drop
       @window.on_content_size_changed { |_, _| resize_canvas }
       menu_items[:open].on_clicked { open_file_dialog }
       menu_items[:create].on_clicked { open_conversion }
@@ -556,6 +557,20 @@ module D4Plot
       clear_drag
       update_controls
       resize_canvas
+    end
+
+    private def setup_file_drop
+      handler = UIng::Drop::Handler.new(:files)
+      handler.over { |_, _| can_drop_d4_files? }
+      handler.drop do |_, event|
+        next false unless can_drop_d4_files? && (paths = event.files)
+        load_d4_files(paths.select { |path| File.extname(path).downcase(:ascii) == ".d4" })
+      end
+      @window.drop_handler = handler
+    end
+
+    private def can_drop_d4_files? : Bool
+      !@closed && @layers.empty? && @file_load_id.nil?
     end
 
     private def open_file_dialog
