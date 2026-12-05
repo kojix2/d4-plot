@@ -52,7 +52,8 @@ describe D4Plot::SvgExport do
     File.tempfile("d4-plot-repeat-legend", ".svg") do |file|
       file.close
       region = D4Plot::Region.new("chr1", 10_u32, 100_u32)
-      repeats = D4Plot::PublicIntervalTrack.new(:repeats, [
+      source = D4Plot::PublicIntervalKind::Repeats.source_for("hg38") || raise "Missing RepeatMasker source"
+      repeats = D4Plot::PublicIntervalTrack.new(source, [
         D4Plot::PublicInterval.new("chr1", 5_u32, 20_u32, "AluY", "SINE / Alu", "+", 0x548482, "SINE"),
         D4Plot::PublicInterval.new("chr1", 22_u32, 30_u32, "MIR", "SINE / MIR", "-", 0x548482, "SINE"),
         D4Plot::PublicInterval.new("chr1", 120_u32, 140_u32, "L1", "LINE / L1", "+", 0x596f94, "LINE"),
@@ -63,6 +64,21 @@ describe D4Plot::SvgExport do
       labels = document.xpath_nodes("//*[local-name()='text']").map(&.content)
       labels.count("SINE").should eq(1)
       labels.should_not contain("LINE")
+    end
+  end
+
+  it "identifies projected hs1 cCREs in the SVG and retains the ENCODE legend" do
+    File.tempfile("d4-plot-hs1-ccres", ".svg") do |file|
+      file.close
+      region = D4Plot::Region.new("chr1", 1_u32, 100_u32)
+      feature = D4Plot::PublicInterval.new("chr1", 20_u32, 30_u32, "P", "Promoter", nil, 0xff0000, "Promoter")
+      source = D4Plot::PublicIntervalKind::Regulatory.source_for("hs1") || raise "Missing hs1 cCRE source"
+      track = D4Plot::PublicIntervalTrack.new(source, [feature])
+      D4Plot::SvgExport.new(file.path, [] of String, region, [] of D4Plot::TrackLayer, nil,
+        D4Plot::PlotSettings.new, 100_u32, 800, 220.0, false, nil, intervals: [track]).write
+      labels = XML.parse(File.read(file.path)).xpath_nodes("//*[local-name()='text']").map(&.content)
+      labels.should contain("Regulatory elements · ENCODE cCRE (UCSC) · hg38 → hs1")
+      labels.should contain("Promoter")
     end
   end
 

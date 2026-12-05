@@ -231,6 +231,7 @@ fr:
     regulatory: "Éléments régulateurs"
     repeats: "Séquences répétées"
     interval_zoom: "Zoomez pour afficher ces annotations"
+    no_source_alignment: "Aucune région alignée dans %{genome}"
     clear_genome: "Désélectionner le génome public"
     public_genome: "Génome public"
     none: "Aucun"

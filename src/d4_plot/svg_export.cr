@@ -199,7 +199,7 @@ module D4Plot
         id = "header-#{track.kind.to_s.downcase}"
         clip(io, id, plot.left, top, plot.width, AnnotationRenderer::HEADER_HEIGHT)
         io << %(<g clip-path="url(##{id})">)
-        title = track.kind.title
+        title = track.title
         label(io, title, plot.left, top + 1, plot.width)
         layout.each_legend_label(measure.call(title), measure) do |x, text, color|
           if color

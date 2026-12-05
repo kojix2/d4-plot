@@ -231,6 +231,7 @@ ja:
     regulatory: "制御エレメント"
     repeats: "反復配列"
     interval_zoom: "拡大すると表示できます"
+    no_source_alignment: "%{genome} に対応する領域がありません"
     clear_genome: "公開ゲノムを解除"
     public_genome: "公開ゲノム"
     none: "なし"

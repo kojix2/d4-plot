@@ -231,6 +231,7 @@ he:
     regulatory: "רכיבי בקרה"
     repeats: "רצפים חוזרים"
     interval_zoom: "יש להגדיל כדי להציג את האנוטציות האלה"
+    no_source_alignment: "אין אזור תואם ב־%{genome}"
     clear_genome: "ביטול בחירת הגנום הציבורי"
     public_genome: "גנום ציבורי"
     none: "ללא"

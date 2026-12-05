@@ -231,6 +231,7 @@ pl:
     regulatory: "Elementy regulatorowe"
     repeats: "Powtórzenia"
     interval_zoom: "Powiększ, aby wyświetlić te adnotacje"
+    no_source_alignment: "Brak odpowiadającego regionu w %{genome}"
     clear_genome: "Odznacz publiczny genom"
     public_genome: "Publiczny genom"
     none: "Brak"

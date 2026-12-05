@@ -231,6 +231,7 @@ en:
     regulatory: "Regulatory elements"
     repeats: "Repeats"
     interval_zoom: "Zoom in to show these annotations"
+    no_source_alignment: "No aligned region in %{genome}"
     clear_genome: "Clear public genome"
     public_genome: "Public genome"
     none: "None"

@@ -231,6 +231,7 @@ nl:
     regulatory: "Regulatoire elementen"
     repeats: "Herhalingen"
     interval_zoom: "Zoom in om deze annotaties te zien"
+    no_source_alignment: "Geen uitgelijnd gebied in %{genome}"
     clear_genome: "Openbaar genoom deselecteren"
     public_genome: "Openbaar genoom"
     none: "Geen"

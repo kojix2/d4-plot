@@ -1,9 +1,10 @@
 require "./spec_helper"
-require "../src/d4_plot/public_intervals"
+require "../src/d4_plot/public_interval_fetcher"
 
 private def fetch_intervals(kind : D4Plot::PublicIntervalKind, body : String, limit = 10, *, genome = "hg38", track = kind.regulatory? ? "cCREregistry" : "rmsk")
   region = D4Plot::Region.new("10", 101_u32, 200_u32)
-  D4Plot::PublicIntervalTrack.fetch(kind, genome, region, limit, ->(uri : URI, _source : String) {
+  source = kind.source_for(genome) || raise "Missing test annotation source"
+  D4Plot::PublicIntervalFetcher.new.fetch(source, region, limit, ->(uri : URI, _source : String) {
     uri.query_params["genome"].should eq(genome)
     uri.query_params["chrom"].should eq("chr10")
     uri.query_params["start"].should eq("100")
@@ -12,7 +13,7 @@ private def fetch_intervals(kind : D4Plot::PublicIntervalKind, body : String, li
   })
 end
 
-describe D4Plot::PublicIntervalTrack do
+describe D4Plot::PublicIntervalFetcher do
   it "maps UCSC BED boundaries and itemRgb into the local cCRE track" do
     track = fetch_intervals(:regulatory, %({"cCREregistry":[{"chromStart":"100","chromEnd":101,"cCRE_class":"Promoter","name":"E1","reserved":"255,0,0"}]}))
     item = track.intervals.first
@@ -32,9 +33,14 @@ describe D4Plot::PublicIntervalTrack do
     end
   end
 
-  it "enables only RepeatMasker on hs1" do
-    D4Plot::PublicIntervalKind::Regulatory.supported?("hs1").should be_false
-    D4Plot::PublicIntervalKind::Repeats.supported?("hs1").should be_true
+  it "distinguishes hs1 projected cCRE provenance from native RepeatMasker" do
+    ccre = D4Plot::PublicIntervalKind::Regulatory.source_for("hs1") || raise "Missing hs1 cCRE source"
+    repeats = D4Plot::PublicIntervalKind::Repeats.source_for("hs1") || raise "Missing hs1 repeat source"
+    {ccre.data_genome, ccre.genome, ccre.table}.should eq({"hg38", "hs1", "cCREregistry"})
+    ccre.projected?.should be_true
+    {repeats.data_genome, repeats.genome, repeats.table}.should eq({"hs1", "hs1", "t2tRepeatMasker"})
+    repeats.projected?.should be_false
+    D4Plot::PublicIntervalKind::Regulatory.source_for("hg19").should be_nil
   end
 
   it "displays only the aligned blocks of an hs1 repeat" do

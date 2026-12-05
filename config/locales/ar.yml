@@ -231,6 +231,7 @@ ar:
     regulatory: "العناصر التنظيمية"
     repeats: "التسلسلات المتكررة"
     interval_zoom: "كبّر لعرض هذه التعليقات التوضيحية"
+    no_source_alignment: "لا توجد منطقة مقابلة في %{genome}"
     clear_genome: "إلغاء تحديد الجينوم العام"
     public_genome: "الجينوم العام"
     none: "لا شيء"

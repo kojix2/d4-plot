@@ -231,6 +231,7 @@ hi:
     regulatory: "नियामक तत्व"
     repeats: "दोहराव वाले अनुक्रम"
     interval_zoom: "ये एनोटेशन देखने के लिए ज़ूम इन करें"
+    no_source_alignment: "%{genome} में इस क्षेत्र का कोई मिलान नहीं है"
     clear_genome: "सार्वजनिक जीनोम का चयन हटाएँ"
     public_genome: "सार्वजनिक जीनोम"
     none: "कोई नहीं"

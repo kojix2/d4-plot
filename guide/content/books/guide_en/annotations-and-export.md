@@ -10,6 +10,8 @@ No public genome is selected by default. **Open D4** adds tracks without clearin
 
 Hover over a drawn gene or annotation to highlight it and see its name, coordinates, and source in the lower-left status bar. This also works when the in-track label is too narrow to show. Lanes are inspected separately. If nearby features in the same lane share the pointer's hit area, the status bar shows candidates instead of guessing.
 
+Enable **Regulatory elements** to show ENCODE cCREs on hg38 or hs1, including promoter-like and enhancer-like candidates. On hs1, D4 Plot fetches only the relevant hg38 intervals from UCSC and projects them onto hs1. It downloads and caches the coordinate mapping files on first use. In regions without an hg38 alignment, this track cannot tell you whether regulatory elements are present.
+
 Plain or gzip files can be loaded into memory up to 32 MiB and 100,000 parsed features. For larger files, use bgzip with a tabix `.tbi` or `.csi` index. Indexed `.gz` files are queried through HTSlib.
 
 ## Export bins

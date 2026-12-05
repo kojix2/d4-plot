@@ -231,6 +231,7 @@ pt:
     regulatory: "Elementos reguladores"
     repeats: "Sequências repetitivas"
     interval_zoom: "Amplie para ver estas anotações"
+    no_source_alignment: "Não há região alinhada em %{genome}"
     clear_genome: "Desmarcar genoma público"
     public_genome: "Genoma público"
     none: "Nenhum"

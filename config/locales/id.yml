@@ -231,6 +231,7 @@ id:
     regulatory: "Elemen pengatur"
     repeats: "Sekuens berulang"
     interval_zoom: "Perbesar untuk menampilkan anotasi ini"
+    no_source_alignment: "Tidak ada wilayah yang selaras di %{genome}"
     clear_genome: "Batalkan pilihan genom publik"
     public_genome: "Genom publik"
     none: "Tidak ada"

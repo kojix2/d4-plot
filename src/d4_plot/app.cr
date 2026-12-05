@@ -18,6 +18,7 @@ require "./bigwig_export"
 require "./svg_export"
 require "./igv_web_server"
 require "./public_genes"
+require "./public_interval_fetcher"
 require "./drag_cursor"
 
 module D4Plot
@@ -864,11 +865,10 @@ module D4Plot
     end
 
     private def request_interval(kind : PublicIntervalKind, region : Region) : Nil
-      return unless genome = @public_genome
-      return unless kind.supported?(genome) && @interval_checks[kind].checked?
+      return unless @interval_checks[kind].checked? && (source = kind.source_for(@public_genome))
       loader = @interval_loaders[kind] ||= PublicIntervalLoader.new(kind)
-      @interval_tracks[kind] = PublicIntervalTrack.new(kind, notice: D4Plot.t("app.loading", region: region))
-      @interval_requests[kind] = loader.submit("ucsc", genome, region, @settings.annotation_feature_limit)
+      @interval_tracks[kind] = PublicIntervalTrack.with_notice(source, "app.loading", region: region)
+      @interval_requests[kind] = loader.submit("ucsc", source.genome, region, @settings.annotation_feature_limit)
     end
 
     private def receive_intervals : Nil
@@ -914,8 +914,12 @@ module D4Plot
       if genome = @public_genome
         @genes_check.tooltip = public_title || ""
         @interval_checks.each do |kind, check|
-          kind.supported?(genome) ? check.show : check.hide
-          check.tooltip = kind.title
+          if source = kind.source_for(genome)
+            check.tooltip = source.title
+            check.show
+          else
+            check.hide
+          end
         end
         @public_label.text = D4Plot.t("annotation.verify_assembly")
         @public_label.tooltip = D4Plot.t("annotation.verify_assembly")
@@ -1352,7 +1356,7 @@ module D4Plot
 
     private def show_annotation_inspection(hover : AnnotationTrackLayout::Hover) : Nil
       source = case track = hover.layout.track
-               when PublicIntervalTrack then track.kind.title
+               when PublicIntervalTrack then track.title
                when GeneTrack           then public_title
                else                          @annotation_path.try { |path| short_name(path) }
                end

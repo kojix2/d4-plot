@@ -231,6 +231,7 @@ tr:
     regulatory: "Düzenleyici öğeler"
     repeats: "Tekrar dizileri"
     interval_zoom: "Bu ek açıklamaları görmek için yakınlaştırın"
+    no_source_alignment: "%{genome} üzerinde eşleşen bölge yok"
     clear_genome: "Açık genom seçimini kaldır"
     public_genome: "Herkese açık genom"
     none: "Yok"

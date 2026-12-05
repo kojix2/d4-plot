@@ -231,6 +231,7 @@ de:
     regulatory: "Regulatorische Elemente"
     repeats: "Repetitive Sequenzen"
     interval_zoom: "Zum Anzeigen dieser Annotationen vergrößern"
+    no_source_alignment: "Kein entsprechender Bereich in %{genome}"
     clear_genome: "Öffentliche Genomauswahl aufheben"
     public_genome: "Öffentliches Genom"
     none: "Keine"

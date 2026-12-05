@@ -231,6 +231,7 @@ ko:
     regulatory: "조절 요소"
     repeats: "반복 서열"
     interval_zoom: "확대하면 주석이 표시됩니다"
+    no_source_alignment: "%{genome}에 대응하는 영역이 없습니다"
     clear_genome: "공개 유전체 선택 해제"
     public_genome: "공개 유전체"
     none: "없음"

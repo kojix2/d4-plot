@@ -231,6 +231,7 @@ ur:
     regulatory: "تنظیمی عناصر"
     repeats: "تکراری سلسلے"
     interval_zoom: "یہ تشریحات دیکھنے کے لیے زوم ان کریں"
+    no_source_alignment: "%{genome} میں کوئی مماثل خطہ نہیں"
     clear_genome: "عوامی جینوم کا انتخاب ہٹائیں"
     public_genome: "عوامی جینوم"
     none: "کوئی نہیں"

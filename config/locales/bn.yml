@@ -231,6 +231,7 @@ bn:
     regulatory: "নিয়ন্ত্রক উপাদান"
     repeats: "পুনরাবৃত্ত অনুক্রম"
     interval_zoom: "এই টীকাগুলো দেখতে জুম ইন করুন"
+    no_source_alignment: "%{genome}-এ এই অঞ্চলের কোনো মিল নেই"
     clear_genome: "পাবলিক জিনোম নির্বাচন সরান"
     public_genome: "সর্বজনীন জিনোম"
     none: "কোনোটিই নয়"

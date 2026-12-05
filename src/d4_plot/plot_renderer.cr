@@ -52,7 +52,7 @@ module D4Plot
       end
       annotation_layouts(stack, region, annotation_track, public_genes, intervals).each do |track_layout|
         title = case track = track_layout.track
-                when PublicIntervalTrack then track.kind.title
+                when PublicIntervalTrack then track.title
                 when GeneTrack           then public_name || D4Plot.t("annotation.public_title", genome: "", source: "UCSC")
                 else                          D4Plot.t("annotation.local_title")
                 end
