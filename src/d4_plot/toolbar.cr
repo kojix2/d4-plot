@@ -55,28 +55,44 @@ module D4Plot
       item
     end
 
-    # Small line icons at 1× and 2×, with no image files or decoding dependency.
+    # Win32's toolbar image list uses 16 logical pixels at the window's DPI.
+    {% if flag?(:win32) %}
+      private ICON_SIZE  = 16
+      private ICON_SIZES = {16, 20, 24, 28, 32, 40, 48}
+    {% else %}
+      private ICON_SIZE  = 20
+      private ICON_SIZES = {20, 40}
+    {% end %}
+
     private def icon(strokes) : UIng::Image
-      image = UIng::Image.new(20, 20)
-      {1, 2}.each do |scale|
-        size = 20 * scale
+      image = UIng::Image.new(ICON_SIZE, ICON_SIZE)
+      ICON_SIZES.each do |size|
+        scale = size / 20.0 # Stroke coordinates are on a 20-unit grid.
+        paths = strokes.map do |stroke|
+          stroke.map do |x, y|
+            px, py = x * scale, y * scale
+            # At 16 px, keep thin horizontal and vertical lines on pixel centers.
+            size == 16 ? {px.floor + 0.5, py.floor + 0.5} : {px, py}
+          end
+        end
         pixels = Bytes.new(size * size * 4)
         size.times do |y|
           size.times do |x|
             distance = Float64::INFINITY
-            strokes.each do |stroke|
+            paths.each do |stroke|
               stroke.each_cons_pair do |from, destination|
                 dx, dy = destination[0] - from[0], destination[1] - from[1]
-                px, py = (x + 0.5) / scale - from[0], (y + 0.5) / scale - from[1]
+                px, py = x + 0.5 - from[0], y + 0.5 - from[1]
                 fraction = ((px * dx + py * dy) / (dx * dx + dy * dy)).clamp(0.0, 1.0)
                 distance = Math.min(distance, Math.sqrt((px - fraction * dx)**2 + (py - fraction * dy)**2))
               end
             end
             offset = (y * size + x) * 4
-            pixels[offset] = 50
-            pixels[offset + 1] = 129
-            pixels[offset + 2] = 181
-            alpha = ((0.85 - distance) * scale + 0.5).clamp(0.0, 1.0)
+            alpha = (0.85 * scale + 0.5 - distance).clamp(0.0, 1.0)
+            # uiImageAppend takes premultiplied RGBA, including at the edges.
+            pixels[offset] = (50 * alpha).round.to_u8
+            pixels[offset + 1] = (129 * alpha).round.to_u8
+            pixels[offset + 2] = (181 * alpha).round.to_u8
             pixels[offset + 3] = (alpha * 255).round.to_u8
           end
         end
