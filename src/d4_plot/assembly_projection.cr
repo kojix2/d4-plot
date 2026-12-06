@@ -116,8 +116,12 @@ module D4Plot
       private def read_cached(path : String, check_cancelled : Proc(Nil)) : AssemblyChain?
         info = File.info?(path)
         return unless info && info.file? && info.size <= MAX_CHAIN_BYTES
-        Compress::Gzip::Reader.open(path) do |input|
-          AssemblyChain.read(input, check_cancelled, chromosome_filter: @chromosome_filter)
+        # Close the file even if a corrupt gzip header raises before the reader
+        # is constructed. Windows cannot replace the cache with an open handle.
+        File.open(path) do |file|
+          Compress::Gzip::Reader.open(file) do |input|
+            AssemblyChain.read(input, check_cancelled, chromosome_filter: @chromosome_filter)
+          end
         end
       rescue File::Error | IO::Error | Compress::Gzip::Error | Compress::Deflate::Error | ArgumentError
         # Replace an incomplete or corrupt cache entry, but propagate cancellation.

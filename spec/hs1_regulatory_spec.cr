@@ -134,7 +134,7 @@ describe D4Plot::AssemblyProjection do
     fixture.fetch(fetcher: fetcher).intervals.size.should eq(2)
     fixture.downloads.should eq(["hs1ToHg38.over.chain.gz", "hg38ToHs1.over.chain.gz"])
 
-    paths = Dir.glob(File.join(directory, "*.chain.gz"))
+    paths = Dir.glob(Path[directory] / "*.chain.gz")
     paths.size.should eq(2)
     paths.each { |path| File.write(path, "incomplete") }
     repaired = Hs1IntervalFixtures.new
@@ -164,7 +164,7 @@ describe D4Plot::AssemblyProjection do
     track.title.should contain("data-test → viewer-test")
     track.notice.should eq(D4Plot.t("annotation.no_overlap"))
     other.downloads.should eq(hs1.downloads)
-    Dir.glob(File.join(directory, "*.chain.gz")).size.should eq(4)
+    Dir.glob(Path[directory] / "*.chain.gz").size.should eq(4)
 
     hs1.fetch(region, fetcher: fetcher).intervals.size.should eq(1)
     hs1.downloads.size.should eq(2)
