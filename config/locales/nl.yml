@@ -139,6 +139,7 @@ nl:
     language_saved_title: "Taal opgeslagen"
     language_saved: "De interfacetaal verandert nadat u D4 Plot opnieuw start."
     hint: "Bins tonen gemiddelden: zoom in om lokale pieken te bekijken.\nVaste schalen helpen verschillende regio’s te vergelijken."
+    reset: "Resetten"
     apply: "Toepassen"
     close: "Sluiten"
     check: "Weergave-instellingen controleren"

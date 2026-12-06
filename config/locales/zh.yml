@@ -139,6 +139,7 @@ zh:
     language_saved_title: "语言已保存"
     language_saved: "重新启动 D4 Plot 后，界面语言将会更改。"
     hint: "区间显示平均值：放大以查看局部峰值。\n固定缩放有助于比较不同区域。"
+    reset: "重置"
     apply: "应用"
     close: "关闭"
     check: "检查显示设置"

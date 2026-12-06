@@ -139,6 +139,7 @@ tr:
     language_saved_title: "Dil kaydedildi"
     language_saved: "D4 Plot yeniden başlatıldıktan sonra arayüz dili değişecektir."
     hint: "Bölmeler ortalamayı gösterir: yerel tepeleri incelemek için yakınlaştırın.\nSabit ölçekler farklı bölgeleri karşılaştırmaya yardımcı olur."
+    reset: "Sıfırla"
     apply: "Uygula"
     close: "Kapat"
     check: "Görüntü ayarlarını denetle"

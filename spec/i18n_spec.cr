@@ -51,6 +51,7 @@ describe D4Plot::Translations do
     I18n.with_locale("ja") do
       D4Plot.t("app.tracks", number: 2).should eq("トラック数: 2")
       D4Plot.t("app.loading", region: "chr1:1-10").should eq("chr1:1-10 を読み込み中…")
+      D4Plot.t("settings.reset").should eq("リセット")
     end
 
     D4Plot::Translations::SUPPORTED_LOCALES.each do |locale|

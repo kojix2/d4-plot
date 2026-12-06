@@ -139,6 +139,7 @@ es:
     language_saved_title: "Idioma guardado"
     language_saved: "El idioma de la interfaz cambiará al reiniciar D4 Plot."
     hint: "Los bins muestran medias: acérquese para inspeccionar picos locales.\nLas escalas fijas ayudan a comparar regiones diferentes."
+    reset: "Restablecer"
     apply: "Aplicar"
     close: "Cerrar"
     check: "Comprobar ajustes de visualización"

@@ -13,6 +13,8 @@
 
 Change the language in **Settings** and restart. `--locale` overrides the saved language for one run. If no language is saved, **System default** uses the OS language; unsupported languages fall back to English.
 
+Choose **Reset** to restore the values shown in the Settings window. Choose **Apply** to save them, or close the window to discard the changes.
+
 Settings are stored at:
 
 - macOS: `~/Library/Application Support/D4 Plot/settings.json`

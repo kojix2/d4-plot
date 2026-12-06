@@ -16,34 +16,24 @@ module D4Plot
 
     def initialize(@settings : PlotSettings, @preferences : Preferences, @parent : UIng::Window, @background_io : BackgroundIO, @on_apply : Proc(Bool, Nil), @on_close : Proc(Nil))
       @window = UIng::Window.new(D4Plot.t("settings.title"), 460, 566, margined: true)
-      @bins = UIng::Spinbox.new(16, 4096, @settings.point_count)
+      @bins = UIng::Spinbox.new(16, 4096)
       @x_axis_units = UIng::Combobox.new
       @x_axis_units.append("bp")
       @x_axis_units.append("kb / Mb / Gb")
-      @x_axis_units.selected = @settings.x_axis_scaled_units? ? 1 : 0
       @auto = UIng::Checkbox.new(D4Plot.t("settings.auto_scale"))
-      @auto.checked = @settings.y_min.nil? && @settings.y_max.nil?
       @zero = UIng::Checkbox.new(D4Plot.t("settings.include_zero"))
-      @zero.checked = @settings.y_axis_from_zero?
       @min = UIng::Entry.new
-      @min.text = (@settings.y_min || 0.0).to_s
       @max = UIng::Entry.new
-      @max.text = (@settings.y_max || 100.0).to_s
       @lines = UIng::Entry.new
-      @lines.text = @settings.h_lines.join(", ")
       @color = UIng::ColorButton.new
-      @color.set_color(*@settings.plot_color)
-      @limit = UIng::Spinbox.new(1, 5000, @settings.annotation_feature_limit)
+      @limit = UIng::Spinbox.new(1, 5000)
       @public_source = UIng::Combobox.new
       {"UCSC", "Ensembl"}.each { |name| @public_source.append(name) }
-      @public_source.selected = @settings.public_annotation_source == "ensembl" ? 1 : 0
       @toolbar_mode = UIng::Combobox.new
       ["settings.toolbar_vertical", "settings.toolbar_horizontal", "settings.toolbar_icons", "settings.toolbar_labels"].each { |key| @toolbar_mode.append(D4Plot.t(key)) }
-      @toolbar_mode.selected = TOOLBAR_MODES.index(@settings.toolbar_display_mode)
       @language = UIng::Combobox.new
       @language.append(D4Plot.t("settings.system_language"))
       Translations.locale_choices.each { |(locale, name)| @language.append("#{name} (#{locale})") }
-      @language.selected = @preferences.locale.try { |locale| Translations::SUPPORTED_LOCALES.index(locale).try(&.+(1)) } || 0
       form = UIng::Form.new
       form.padded = true
       form.append(D4Plot.t("settings.bins"), @bins)
@@ -65,17 +55,20 @@ module D4Plot
       root.append(UIng::Box.new(:vertical), true)
       buttons = UIng::Box.new(:horizontal)
       buttons.padded = true
+      @reset = UIng::Button.new(D4Plot.t("settings.reset"))
       apply = UIng::Button.new(D4Plot.t("settings.apply"))
       close = UIng::Button.new(D4Plot.t("settings.close"))
+      buttons.append(@reset, false)
       buttons.append(apply, false)
       buttons.append(close, false)
       root.append(buttons, false)
       @window.child = root
+      @reset.on_clicked { populate_fields(PlotSettings.new, nil) }
       apply.on_clicked { apply_settings }
       close.on_clicked { @on_close.call; destroy }
       @window.on_closing { @destroyed = true; @on_close.call; true }
       @auto.on_toggled { sync_scale_controls }
-      sync_scale_controls
+      populate_fields(@settings, @preferences.locale)
     end
 
     def show
@@ -85,6 +78,22 @@ module D4Plot
     def destroy
       @destroyed = true
       @window.destroy
+    end
+
+    private def populate_fields(settings : PlotSettings, locale : String?) : Nil
+      @bins.value = settings.point_count
+      @x_axis_units.selected = settings.x_axis_scaled_units? ? 1 : 0
+      @auto.checked = settings.y_min.nil? && settings.y_max.nil?
+      @zero.checked = settings.y_axis_from_zero?
+      @min.text = (settings.y_min || 0.0).to_s
+      @max.text = (settings.y_max || 100.0).to_s
+      @lines.text = settings.h_lines.join(", ")
+      @color.set_color(*settings.plot_color)
+      @limit.value = settings.annotation_feature_limit
+      @public_source.selected = settings.public_annotation_source == "ensembl" ? 1 : 0
+      @toolbar_mode.selected = TOOLBAR_MODES.index(settings.toolbar_display_mode)
+      @language.selected = locale.try { |name| Translations::SUPPORTED_LOCALES.index(name).try(&.+(1)) } || 0
+      sync_scale_controls
     end
 
     private def sync_scale_controls : Nil

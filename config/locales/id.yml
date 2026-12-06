@@ -139,6 +139,7 @@ id:
     language_saved_title: "Bahasa disimpan"
     language_saved: "Bahasa antarmuka akan berubah setelah D4 Plot dimulai ulang."
     hint: "Bin menampilkan rata-rata: perbesar untuk memeriksa puncak lokal.\nSkala tetap membantu membandingkan wilayah berbeda."
+    reset: "Atur ulang"
     apply: "Terapkan"
     close: "Tutup"
     check: "Periksa pengaturan tampilan"

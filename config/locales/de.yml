@@ -139,6 +139,7 @@ de:
     language_saved_title: "Sprache gespeichert"
     language_saved: "Die Sprache der Benutzeroberfläche ändert sich nach einem Neustart von D4 Plot."
     hint: "Bins zeigen Mittelwerte: Vergrößern Sie für lokale Spitzen.\nFeste Skalen helfen beim Vergleich unterschiedlicher Regionen."
+    reset: "Zurücksetzen"
     apply: "Anwenden"
     close: "Schließen"
     check: "Anzeigeeinstellungen prüfen"

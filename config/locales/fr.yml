@@ -139,6 +139,7 @@ fr:
     language_saved_title: "Langue enregistrée"
     language_saved: "La langue de l’interface changera après le redémarrage de D4 Plot."
     hint: "Les bins affichent les moyennes : agrandissez pour inspecter les pics locaux.\nLes échelles fixes aident à comparer différentes régions."
+    reset: "Réinitialiser"
     apply: "Appliquer"
     close: "Fermer"
     check: "Vérifier les paramètres d’affichage"

@@ -168,6 +168,26 @@ class D4Plot::SettingsWindow
     apply_settings
   end
 
+  def smoke_reset
+    applied_settings = @preferences.settings.to_json
+    applied_locale = @preferences.locale
+    @auto.checked = false
+    @zero.checked = false
+    @min.text = "3"
+    @max.text = "12"
+    @lines.text = "6, 9"
+    @limit.value = 20
+    @public_source.selected = 1
+    @language.selected = 1
+    UiSmoke.click(@reset)
+
+    minimum, maximum = scale_limits
+    preview = settings_candidate(minimum, maximum, reference_lines)
+    UiSmoke.check(preview.to_json == PlotSettings.new.to_json && @language.selected == 0, "Reset did not restore the default settings")
+    UiSmoke.check(!@min.enabled? && !@max.enabled? && @zero.enabled?, "Reset did not synchronize scale controls")
+    UiSmoke.check(@preferences.settings.to_json == applied_settings && @preferences.locale == applied_locale, "Reset applied settings before confirmation")
+  end
+
   def smoke_capture(directory)
     UiSmoke.capture(@window, directory, "11-display-settings")
   end
@@ -433,6 +453,7 @@ class D4Plot::App
                           FileUtils.cp(File.join(fixtures, "output.d4"), File.join(fixtures, "slow.d4"))
                         end
     smoke_settings_window.smoke_capture(directory)
+    smoke_settings_window.smoke_reset
     smoke_settings_window.smoke_close
     smoke_open_files([File.join(fixtures, "slow.d4"), File.join(fixtures, "retry.d4")])
     true

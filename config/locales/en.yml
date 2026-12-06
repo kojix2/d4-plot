@@ -139,6 +139,7 @@ en:
     language_saved_title: "Language saved"
     language_saved: "The interface language will change after you restart D4 Plot."
     hint: "Bins show means: zoom in to inspect local peaks.\nFixed scales help compare different regions."
+    reset: "Reset"
     apply: "Apply"
     close: "Close"
     check: "Check display settings"
