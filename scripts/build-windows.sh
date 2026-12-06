@@ -13,7 +13,7 @@ fi
 mingw_prefix=${MINGW_PREFIX:?MSYS2 must set MINGW_PREFIX}
 # Pin the native libraries as well as the Crystal shards. Local inputs only: no
 # libcurl and no remote-reference fetching in the Windows distribution.
-htslib_version=1.24
+htslib_version=1.25
 htslib_dir="$PWD/build/htslib-$htslib_version"
 libyaml_version=0.2.7
 libyaml_dir="$PWD/build/libyaml-$libyaml_version"
