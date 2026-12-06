@@ -2,7 +2,7 @@ version: 2.0
 shards:
   ameba:
     git: https://github.com/crystal-ameba/ameba.git
-    version: 1.7.1-dev+git.commit.7df23dba2fa90663ad22be7b5c66dc7ec52bc5b1
+    version: 1.7.1-dev+git.commit.ce6e81f81ddb386afe2b87fa52e02ea08cd3e847
 
   bigwig:
     git: https://github.com/kojix2/bigwig.cr.git
