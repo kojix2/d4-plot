@@ -23,7 +23,7 @@ jobs:
       - name: Test and build static Windows executable
         shell: msys2 {0}
         run: |
-          bash scripts/build-windows.sh
+          bash scripts/build-windows.sh --release
           bash scripts/check-windows.sh bin/d4-plot.exe gui
           bash scripts/check-windows.sh bin/d4-plot-server.exe console
       - name: Package Windows ZIP

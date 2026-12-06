@@ -2,6 +2,8 @@ name: build
 
 on:
   push:
+    branches:
+      - '**'
   pull_request:
   workflow_dispatch:
 
@@ -42,10 +44,10 @@ jobs:
       - name: Run specs
         run: crystal spec spec
 
-      - name: Build release executable
+      - name: Build executables
         run: |
-          shards build d4-plot --release
-          shards build d4-plot-server --release
+          shards build d4-plot
+          shards build d4-plot-server
 
       - name: Test macOS DMG TLS trust
         if: matrix.os == 'macos'
@@ -84,7 +86,7 @@ jobs:
         run: |
           shards install --frozen
           crystal run scripts/verify_igv.cr
-          shards build d4-plot-server --release
+          shards build d4-plot-server
           bin/d4-plot-server --help
 
   windows:

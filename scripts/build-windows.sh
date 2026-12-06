@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+build_flags=(--no-debug --static)
+if [[ $# == 1 && ${1:-} == --release ]]; then
+  build_flags+=(--release)
+elif (( $# != 0 )); then
+  printf 'Usage: %s [--release]\n' "$0" >&2
+  exit 2
+fi
+
 [[ ${MSYSTEM:-} == UCRT64 ]] || { echo 'Run this script in MSYS2 UCRT64.' >&2; exit 1; }
 mingw_prefix=${MINGW_PREFIX:?MSYS2 must set MINGW_PREFIX}
 # Pin the native libraries as well as the Crystal shards. Local inputs only: no
@@ -99,9 +107,9 @@ icon_resource=$(cygpath -m "$PWD/build/d4-plot-icon.o")
 # explicitly. Besides selecting the archives below, this prevents Windows
 # foreign data symbols from being emitted as DLL imports.
 crystal spec spec -D static --link-flags="${static_libs[*]}"
-crystal build src/d4-plot.cr --release --no-debug --static \
+crystal build src/d4-plot.cr "${build_flags[@]}" \
   --link-flags="${static_libs[*]} $icon_resource -mwindows" -o bin/d4-plot.exe
-crystal build src/d4-plot-server.cr --release --no-debug --static \
+crystal build src/d4-plot-server.cr "${build_flags[@]}" \
   --link-flags="${static_libs[*]}" -o bin/d4-plot-server.exe
 
 # Include upstream license texts in both portable ZIP and installer.

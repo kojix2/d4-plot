@@ -38,6 +38,8 @@ shards install --frozen
 bash scripts/build-windows.sh
 ```
 
+Windows で配布用と同じ最適化を有効にするには、`bash scripts/build-windows.sh --release` を使います。
+
 ## ターミナルから起動する
 
 ```sh

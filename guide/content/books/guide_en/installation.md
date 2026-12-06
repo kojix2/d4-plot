@@ -38,6 +38,8 @@ shards install --frozen
 bash scripts/build-windows.sh
 ```
 
+On Windows, use `bash scripts/build-windows.sh --release` to enable the same optimizations as the release packages.
+
 ## Start from a terminal
 
 ```sh

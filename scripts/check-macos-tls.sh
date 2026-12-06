@@ -26,7 +26,7 @@ cmp "$(brew --prefix ca-certificates)/share/ca-certificates/cacert.pem" "$app/Co
 contents="$work/Relocated D4 Plot.app/Contents"
 mkdir -p "$contents/MacOS" "$contents/Resources" "$work/empty-ca-dir"
 ditto "$app/Contents/Frameworks" "$contents/Frameworks"
-crystal build scripts/check-macos-tls.cr --release --no-debug -o "$work/probe"
+crystal build scripts/check-macos-tls.cr --no-debug -o "$work/probe"
 probe=$contents/MacOS/tls-probe
 install -m 755 "$work/probe" "$probe"
 otool -L "$probe" | awk '$1 ~ /\/lib(ssl|crypto)\.[0-9.]+\.dylib$/ {print $1}' > "$work/libraries"
