@@ -30,7 +30,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
           $archive = "dist/d4-plot-$($env:GITHUB_REF_NAME)-windows-x64.zip"
-          Compress-Archive -Path bin/d4-plot.exe,bin/d4-plot-server.exe,README.md,LICENSE,build/licenses -DestinationPath $archive
+          Compress-Archive -Path bin/d4-plot.exe,bin/d4-plot-server.exe,bin/cacert.pem,README.md,LICENSE,build/licenses -DestinationPath $archive
       - name: Build Windows installer
         run: |
           $iscc = @($env:ProgramFiles, ${env:ProgramFiles(x86)}) |

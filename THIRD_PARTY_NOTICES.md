@@ -28,6 +28,11 @@ replace them. MSYS2 package sources are available from
 <https://packages.msys2.org/>; the static Windows builds of HTSlib and LibYAML
 are pinned in `scripts/build-windows.sh`.
 
+Windows packages include `cacert.pem` from the MSYS2
+[UCRT64 ca-certificates package](https://packages.msys2.org/packages/mingw-w64-ucrt-x86_64-ca-certificates),
+which derives its public roots from the Mozilla CA list. The package-version
+inventory identifies the version used for each release.
+
 ## IGV.js
 
 The local browser viewer uses [IGV.js](https://github.com/igvteam/igv.js),

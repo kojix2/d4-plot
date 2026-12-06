@@ -1,6 +1,7 @@
 require "base64"
 require "http/client"
 require "./proxy_environment"
+require "./windows_bundle"
 
 module D4Plot
   module AnnotationHTTP
@@ -79,7 +80,12 @@ module D4Plot
               socket.read_timeout = IO_TIMEOUT
               socket.write_timeout = IO_TIMEOUT
               connect_proxy(socket, proxy, host, port) if proxy
-              io = tls ? OpenSSL::SSL::Socket::Client.new(socket, sync_close: true, hostname: host.lchop('[').rchop(']').rchop('.')) : socket
+              io = if tls
+                     OpenSSL::SSL::Socket::Client.new(socket, context: WindowsBundle.annotation_tls_context,
+                       sync_close: true, hostname: host.lchop('[').rchop(']').rchop('.'))
+                   else
+                     socket
+                   end
               return read_response(io, uri, host, port, source, cancellation)
             end
           end

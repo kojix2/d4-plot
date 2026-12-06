@@ -83,6 +83,14 @@ for library in bz2 lzma z deflate regex tre intl; do
 done
 static_libs+=(-Wl,--end-group -lws2_32)
 
+# Stage the UCRT64 CA bundle beside the executable for both release packages.
+ca_bundle="$mingw_prefix/etc/ssl/cert.pem"
+if ! grep -q '^-----BEGIN CERTIFICATE-----' "$ca_bundle"; then
+  echo 'Missing UCRT64 CA bundle. Install mingw-w64-ucrt-x86_64-ca-certificates.' >&2
+  exit 1
+fi
+install -m 644 "$ca_bundle" bin/cacert.pem
+
 # Embed the application icon so portable builds and installer shortcuts share it.
 windres -I assets -i assets/d4-plot.rc -o build/d4-plot-icon.o
 icon_resource=$(cygpath -m "$PWD/build/d4-plot-icon.o")
