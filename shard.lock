@@ -2,7 +2,7 @@ version: 2.0
 shards:
   ameba:
     git: https://github.com/crystal-ameba/ameba.git
-    version: 1.7.1-dev+git.commit.ce6e81f81ddb386afe2b87fa52e02ea08cd3e847
+    version: 1.7.1-dev+git.commit.f94ddd09ff07cb99d67b31b64a9ebb2f2b19a267
 
   bigwig:
     git: https://github.com/kojix2/bigwig.cr.git
@@ -14,11 +14,11 @@ shards:
 
   hts:
     git: https://github.com/bio-cr/hts.cr.git
-    version: 0.5.0+git.commit.66466cfe351024c187af0f0fedc9a0cc366b9922
+    version: 0.5.0+git.commit.e50668661a6797f6af3044a760d7c44cda5723f9
 
   http_proxy:
     git: https://github.com/mamantoha/http_proxy.git
-    version: 0.17.0
+    version: 0.17.1
 
   i18n:
     git: https://github.com/crystal-i18n/i18n.git
@@ -30,5 +30,5 @@ shards:
 
   uing:
     git: https://github.com/kojix2/uing.git
-    version: 0.7.2+git.commit.8a88ccb2c91ff59bfff75b842e9de3509eeb038e
+    version: 0.8.0+git.commit.ab5f230e9ebeaa20de843068ce635710a7f11852
 
